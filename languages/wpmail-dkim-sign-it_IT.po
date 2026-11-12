@@ -17,7 +17,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: wpmail-dkim-sign.php
 msgid "WP Mail DKIM Sign"
-msgstr "Firma DKIM di WP Mail"
+msgstr "WP Mail DKIM Sign"
 
 #. Description of the plugin
 #: wpmail-dkim-sign.php
