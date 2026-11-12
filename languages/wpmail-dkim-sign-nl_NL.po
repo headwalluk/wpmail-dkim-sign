@@ -19,25 +19,10 @@ msgstr ""
 msgid "WP Mail DKIM Sign"
 msgstr "WP Mail DKIM-ondertekening"
 
-#. Plugin URI of the plugin
-#: wpmail-dkim-sign.php
-msgid "https://headwall-hosting.com/wpmail-dkim-sign"
-msgstr "https://headwall-hosting.com/wpmail-dkim-sign"
-
 #. Description of the plugin
 #: wpmail-dkim-sign.php
 msgid "DKIM-signs outbound wp_mail() messages at the WordPress layer, so the DKIM-Signature header is attached before the message leaves the site for the upstream MTA. RSA-2048, single signing domain."
 msgstr "DKIM ondertekent uitgaande wp_mail()-berichten op WordPress-niveau, zodat de DKIM-Signature-header wordt toegevoegd voordat het bericht de site verlaat op weg naar de upstream MTA. RSA-2048, ondertekening voor één domein."
-
-#. Author of the plugin
-#: wpmail-dkim-sign.php
-msgid "Headwall Hosting"
-msgstr "Headwall Hosting"
-
-#. Author URI of the plugin
-#: wpmail-dkim-sign.php
-msgid "https://headwall-hosting.com"
-msgstr "https://headwall-hosting.com"
 
 #: admin-templates/partials/dns-record.php:28
 msgid "DNS TXT record"
@@ -412,7 +397,7 @@ msgstr "Je hebt geen toestemming om deze pagina te bekijken."
 
 #: includes/class-settings.php:241
 #: includes/class-settings.php:506
-#: includes/class-verifier.php:506
+#: includes/class-verifier.php:509
 msgid "You do not have permission to perform this action."
 msgstr "Je hebt geen toestemming om deze handeling uit te voeren."
 
@@ -442,3 +427,18 @@ msgstr "Deze instelling wordt bepaald door PHPMailer, de bibliotheek die WordPre
 msgctxt "plugin row action link"
 msgid "Settings"
 msgstr "Instellingen"
+
+#. Plugin URI of the plugin
+#: wpmail-dkim-sign.php
+msgid "https://headwall-hosting.com/plugins/wpmail-dkim-sign/"
+msgstr "https://headwall-hosting.com/plugins/wpmail-dkim-sign/"
+
+#. Author of the plugin
+#: wpmail-dkim-sign.php
+msgid "Paul Faulkner"
+msgstr "Paul Faulkner"
+
+#. Author URI of the plugin
+#: wpmail-dkim-sign.php
+msgid "https://headwall-hosting.com/a-web-guys-blog/"
+msgstr "https://headwall-hosting.com/a-web-guys-blog/"

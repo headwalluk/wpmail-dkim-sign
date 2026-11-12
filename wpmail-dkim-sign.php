@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name:       WP Mail DKIM Sign
- * Plugin URI:        https://headwall-hosting.com/wpmail-dkim-sign
+ * Plugin URI:        https://headwall-hosting.com/plugins/wpmail-dkim-sign/
  * Description:       DKIM-signs outbound wp_mail() messages at the WordPress layer, so the DKIM-Signature header is attached before the message leaves the site for the upstream MTA. RSA-2048, single signing domain.
  * Version:           1.1.0
  * Requires at least: 6.9
  * Requires PHP:      8.2
- * Author:            Headwall Hosting
- * Author URI:        https://headwall-hosting.com
+ * Author:            Paul Faulkner
+ * Author URI:        https://headwall-hosting.com/a-web-guys-blog/
  * License:           GPL v2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       wpmail-dkim-sign

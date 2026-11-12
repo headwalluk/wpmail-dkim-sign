@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The plugin and author links on the Plugins screen now go to the plugin's page and the author's page on headwall-hosting.com, and the author is shown as Paul Faulkner instead of Headwall Hosting.
 - Minimum versions raised from PHP 8.0 and WordPress 6.0 to PHP 8.2 and WordPress 6.9.
 - Signing, the test-email capture and the admin asset loader now check what `phpmailer_init` and `admin_enqueue_scripts` pass them. If another plugin passes something other than a PHPMailer object, the message goes out unsigned, with the reason logged when `WP_DEBUG` is on, instead of a fatal error.
 - The admin styles use CSS logical properties, so the result borders sit on the correct side in right-to-left languages.
