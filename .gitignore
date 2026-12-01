@@ -1,30 +1,56 @@
-# OS metadata
+# OS files
 .DS_Store
 Thumbs.db
-ehthumbs.db
 
-# Editors / IDEs
+# IDE files
 .idea/
 .vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Claude Code per-machine settings
+.claude/settings.local.json
+
+# Node modules (if needed later)
+node_modules/
+
+# Composer
+vendor/
+composer.lock
+
+# Build files
+*.map
+
+# WordPress
+wp-config.php
+
+# Private development notes. Never published: may contain fleet measurements,
+# client site names and unredacted diagnostics. Backed up with the dev site,
+# and blocked from remote access by dev-notes/.htaccess.
+dev-notes/
+
+# External code-analysis results, written by OpenAI Codex. Never published: a report
+# may describe an unfixed vulnerability. Blocked by code-analysis/.htaccess.
+code-analysis/
+
+# Emacs: Projectile project marker, backup, lock and auto-save files
+.projectile
+*~
+.#*
+\#*#
+
+# Editor swap and backup files
 *.swp
 *.swo
 *.bak
-*~
-
-# Dependency directories (not currently used; defensive)
-vendor/
-node_modules/
-composer.lock
 
 # Logs and temp files
 *.log
 *.tmp
-debug.log
 error_log
 
-# PHPCS / PHPUnit caches
+# PHPCS cache
 .phpcs-cache
-.phpunit.result.cache
 
 # Build artefacts
 build/
@@ -35,7 +61,3 @@ dist/
 .env
 .env.local
 .env.*.local
-
-# Private development notes: untracked, backed up with the dev site,
-# and blocked from remote access by dev-notes/.htaccess.
-dev-notes/

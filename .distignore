@@ -1,4 +1,5 @@
 # Files and directories excluded from release builds.
+# Used by .github/workflows/release.yml via `rsync --exclude-from`.
 
 # Version control
 .git
@@ -6,8 +7,9 @@
 .gitattributes
 .github
 
-# Development notes and public-facing docs (kept on GitHub, not in dist)
+# Development notes (internal — not for end users)
 dev-notes
+code-analysis
 docs
 
 # Build / dependency manifests
@@ -45,4 +47,5 @@ README.md
 CHANGELOG.md
 SECURITY.md
 CLAUDE.md
+AGENTS.md
 .claude
