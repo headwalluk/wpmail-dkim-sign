@@ -30,7 +30,7 @@ class Keypair {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return bool True on success, false on an OpenSSL failure, which is logged.
+	 * @return bool True on success, false on an OpenSSL or storage failure, which is logged.
 	 */
 	public function generate(): bool {
 		$is_generated = false;
@@ -55,8 +55,7 @@ class Keypair {
 				if ( false === $details || empty( $details['key'] ) ) {
 					$this->log_openssl_error( 'openssl_pkey_get_details failed' );
 				} else {
-					$this->store( $private_pem, $this->pem_to_base64( $details['key'] ) );
-					$is_generated = true;
+					$is_generated = $this->store( $private_pem, $this->pem_to_base64( $details['key'] ) );
 				}
 			}
 		}
@@ -72,11 +71,12 @@ class Keypair {
 	 * @param string $private_pem PEM-encoded private key.
 	 * @param string $public_b64  Base64 public key without PEM markers.
 	 *
-	 * @return void
+	 * @return bool True when stored; a failure is logged.
 	 */
-	private function store( string $private_pem, string $public_b64 ): void {
+	private function store( string $private_pem, string $public_b64 ): bool {
+		// A new key always differs from the stored one, so false here can only mean the write failed.
 		// The autoload argument only applies when the option is first added.
-		update_option(
+		$is_stored = update_option(
 			OPT_KEYPAIR,
 			array(
 				'private_pem' => $private_pem,
@@ -85,6 +85,12 @@ class Keypair {
 			),
 			false
 		);
+
+		if ( ! $is_stored ) {
+			log_error( 'could not store the new key pair; the previous key, if any, is unchanged.' );
+		}
+
+		return $is_stored;
 	}
 
 	/**
@@ -142,14 +148,22 @@ class Keypair {
 	}
 
 	/**
-	 * Delete the stored key pair.
+	 * Delete the stored key pair, confirming it is gone.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return void
+	 * @return bool True when no key is stored afterwards; a failure is logged.
 	 */
-	public function delete(): void {
+	public function delete(): bool {
+		// delete_option() also returns false when there was nothing to delete, so check the result instead.
 		delete_option( OPT_KEYPAIR );
+		$is_deleted = false === get_option( OPT_KEYPAIR );
+
+		if ( ! $is_deleted ) {
+			log_error( 'could not delete the key pair; it is still stored.' );
+		}
+
+		return $is_deleted;
 	}
 
 	/**

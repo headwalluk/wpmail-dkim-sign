@@ -37,7 +37,19 @@ defined( 'ABSPATH' ) || die();
 		),
 		NOTICE_KEY_ERROR              => array(
 			'kind' => 'error',
-			'text' => __( 'Key generation failed. Check the PHP error log for OpenSSL details.', 'wpmail-dkim-sign' ),
+			'text' => __( 'Key generation failed, and any existing key is unchanged. The PHP error log has the details.', 'wpmail-dkim-sign' ),
+		),
+		NOTICE_KEY_EXISTS             => array(
+			'kind' => 'warning',
+			'text' => __( 'A key pair already exists, so a new one was not generated. Use "Regenerate key" to replace it.', 'wpmail-dkim-sign' ),
+		),
+		NOTICE_KEY_DELETE_FAILED      => array(
+			'kind' => 'error',
+			'text' => __( 'The key pair could not be deleted and is still in use. The PHP error log has the details.', 'wpmail-dkim-sign' ),
+		),
+		NOTICE_SAVE_FAILED            => array(
+			'kind' => 'error',
+			'text' => __( 'The settings could not be saved, and the previous settings are still in use. The PHP error log has the details.', 'wpmail-dkim-sign' ),
 		),
 		NOTICE_TEST_SENT              => array(
 			'kind' => 'success',

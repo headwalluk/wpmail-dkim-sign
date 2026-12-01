@@ -447,14 +447,21 @@ class Settings {
 		if ( is_null( $clean ) ) {
 			redirect_to_settings( NOTICE_INVALID );
 		} else {
+			// update_option() returns false for an unchanged value as well as a failure, so check what is stored.
 			update_option( OPT_SETTINGS, $clean, true );
+			$is_saved = get_option( OPT_SETTINGS ) === $clean;
+
+			if ( ! $is_saved ) {
+				log_error( 'Settings: could not save the settings; the stored values are unchanged.' );
+			}
+
 			Plugin::instance()->get_setup_state()->advance();
-			redirect_to_settings( NOTICE_SAVED );
+			redirect_to_settings( $is_saved ? NOTICE_SAVED : NOTICE_SAVE_FAILED );
 		}
 	}
 
 	/**
-	 * Generate the first key pair.
+	 * Generate the first key pair; refuses when one already exists, so a stale form can't replace it.
 	 *
 	 * @since 1.0.0
 	 *
@@ -464,9 +471,15 @@ class Settings {
 		check_admin_referer( ACTION_GENERATE_KEY, NONCE_GENERATE_KEY );
 		require_manage_capability();
 
-		$is_generated = Plugin::instance()->get_keypair()->generate();
-		Plugin::instance()->get_setup_state()->advance();
-		redirect_to_settings( $is_generated ? NOTICE_KEY_GENERATED : NOTICE_KEY_ERROR );
+		$keypair = Plugin::instance()->get_keypair();
+
+		if ( $keypair->has_key() ) {
+			redirect_to_settings( NOTICE_KEY_EXISTS );
+		} else {
+			$is_generated = $keypair->generate();
+			Plugin::instance()->get_setup_state()->advance();
+			redirect_to_settings( $is_generated ? NOTICE_KEY_GENERATED : NOTICE_KEY_ERROR );
+		}
 	}
 
 	/**
@@ -496,9 +509,9 @@ class Settings {
 		check_admin_referer( ACTION_DELETE_KEY, NONCE_DELETE_KEY );
 		require_manage_capability();
 
-		Plugin::instance()->get_keypair()->delete();
+		$is_deleted = Plugin::instance()->get_keypair()->delete();
 		Plugin::instance()->get_setup_state()->advance();
-		redirect_to_settings( NOTICE_KEY_DELETED );
+		redirect_to_settings( $is_deleted ? NOTICE_KEY_DELETED : NOTICE_KEY_DELETE_FAILED );
 	}
 
 	/**

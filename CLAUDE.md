@@ -27,8 +27,9 @@ the history was not rewritten.
 ## Testing
 
 Harnesses in `dev-notes/testing/`, one per class or helper file: `test-signer.php`,
-`test-keypair.php`, `test-settings.php`, `test-verifier.php`, `test-functions-private.php`
-and `test-github-updater.php`. Each saves and restores the options it writes, in `finally`.
+`test-keypair.php`, `test-settings.php`, `test-verifier.php`, `test-setup-state.php`,
+`test-handlers.php` (each admin-post handler, with a nonce, stopped at its redirect),
+`test-functions-private.php` and `test-github-updater.php`. Each saves and restores the options it writes, in `finally`.
 The DNS cases make real lookups; none sends mail. Private methods are reached with
 `ReflectionMethod`.
 

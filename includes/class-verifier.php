@@ -41,7 +41,8 @@ class Verifier {
 		require_manage_capability();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$recipient = isset( $_POST['wpdkm_recipient'] ) ? sanitize_email( wp_unslash( $_POST['wpdkm_recipient'] ) ) : '';
+		$posted    = isset( $_POST['wpdkm_recipient'] ) ? wp_unslash( $_POST['wpdkm_recipient'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised on the next line, once it is known to be a string.
+		$recipient = is_string( $posted ) ? sanitize_email( $posted ) : '';
 
 		if ( '' === $recipient || ! is_email( $recipient ) ) {
 			redirect_to_settings( NOTICE_TEST_INVALID_RECIPIENT, TAB_VERIFY );
