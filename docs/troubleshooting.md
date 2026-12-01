@@ -46,6 +46,14 @@ There is a TXT record at the name, but it doesn't contain a valid `v=DKIM1` reco
 
 Verify tab result: **No local key**. There is no key on the site to compare against. Generate one on the Setup tab first.
 
+### Lookup failed
+
+Verify tab result: **Lookup failed**. The server couldn't complete the DNS query, so the plugin can't tell whether the record is there. Try again in a few minutes. If it fails every time, the server's resolver may be blocked or unreachable, as in some chroot setups; see [Self-hosting](self-hosting.md). The daily re-check never counts a failed lookup against the record ([Setup progress](state-machine.md#the-daily-dns-re-check)).
+
+### "Signing is turned on, but the DNS record has not been confirmed"
+
+An error notice on every admin screen. Signing is on, but the record hasn't been confirmed to match the current key, usually because the key was regenerated, the signing domain or selector changed, or the daily re-check found the record gone or changed. Receivers may reject the signature until it's fixed. Publish the record shown on the Setup tab, then press **Check DNS record**. See [Setup progress and notices](state-machine.md#signing-turned-on-before-the-record-is-confirmed).
+
 ## Mail goes out unsigned
 
 **Send test email** shows *No DKIM-Signature in the prepared message* along with a **Pre-flight skip reason**. The reasons are listed in [How it works](how-it-works.md#pre-flight-checks). The common ones:

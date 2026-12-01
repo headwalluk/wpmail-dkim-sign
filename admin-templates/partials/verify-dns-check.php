@@ -32,6 +32,11 @@ defined( 'ABSPATH' ) || die();
 			'label' => __( 'No record found', 'wpmail-dkim-sign' ),
 			'body'  => __( 'DNS reports no TXT record at this name. Either the record has not been published yet, propagation has not completed, or the wrong name was used.', 'wpmail-dkim-sign' ),
 		),
+		DNS_LOOKUP_FAILED           => array(
+			'kind'  => 'bad',
+			'label' => _x( 'Lookup failed', 'DNS check result: the DNS query itself did not complete', 'wpmail-dkim-sign' ),
+			'body'  => __( 'The server could not complete the DNS lookup, so the record could be missing or simply unreachable from here. Try again in a few minutes. If it keeps failing, the server may not be able to make DNS lookups at all.', 'wpmail-dkim-sign' ),
+		),
 		DNS_PARSE_ERROR             => array(
 			'kind'  => 'bad',
 			'label' => __( 'Record present but unparseable', 'wpmail-dkim-sign' ),

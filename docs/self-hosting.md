@@ -7,7 +7,7 @@
 | WordPress | 6.9 | |
 | PHP | 8.2 | |
 | `ext-openssl` | | Generates the key pair and reads it back. Enabled in almost every PHP build |
-| Outbound DNS | | **Check DNS record** and zone detection use PHP's `dns_get_record()`, through the server's resolver |
+| Outbound DNS | | **Check DNS record**, the setup progress check, the daily re-check and zone detection use PHP's `dns_get_record()`, through the server's resolver |
 | Outbound HTTPS to `api.github.com` and `raw.githubusercontent.com` | Optional | Used by the bundled updater, which sends the user agent `WordPress`, so GitHub sees only the server's IP address. Turn it off with the [`wpdkm_updater_enabled`](developers/hooks-and-filters.md#wpdkm_updater_enabled) filter where outbound HTTPS isn't allowed |
 
 ## What the plugin stores
@@ -16,6 +16,8 @@
 
 - `wpdkm_settings`: the settings, around 250 bytes, autoloaded
 - `wpdkm_keypair`: the private key, the public key and the creation date, around 3 KB, not autoloaded
+- `wpdkm_setup_state`: how far setup has got, one of `unconfigured`, `key-generated`, `dns-validated` or `signing-enabled`; autoloaded, because every admin page reads it for its notice. See [Setup progress and notices](state-machine.md)
+- `wpdkm_dns_monitor`: the daily re-check's failure count, last check time and last result, not autoloaded
 
 **Transients:**
 
@@ -27,7 +29,9 @@
 | `wpmail_dkim_sign_github_release` | 12 hours | The latest release found on GitHub |
 | `wpmail_dkim_sign_github_failed` | 1 hour | Set after a failed GitHub lookup, to hold off retrying |
 
-There are no custom tables, files, cron events or background processes. Deactivating deletes the two Verify tab transients and keeps everything else. Uninstalling removes every `wpdkm_` option and all of the transients above only if **Remove all plugin data** is ticked; see [Configuration](configuration.md#setup-tab-data-retention).
+**Cron event:** `wpdkm_daily_dns_check`, daily, re-checks the published DNS record with one `dns_get_record()` lookup while setup is complete or one step short. It makes no lookup otherwise, and never changes the settings.
+
+There are no custom tables, files or other background processes. Deactivating unschedules the cron event and deletes the two Verify tab transients, and keeps everything else. Uninstalling always unschedules the cron event, and removes every `wpdkm_` option and all of the transients above only if **Remove all plugin data** is ticked; see [Configuration](configuration.md#setup-tab-data-retention).
 
 ## Chroot OpenSSL configuration
 

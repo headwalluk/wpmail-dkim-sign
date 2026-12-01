@@ -31,6 +31,7 @@ require_once __DIR__ . '/includes/class-settings.php';
 require_once __DIR__ . '/includes/class-keypair.php';
 require_once __DIR__ . '/includes/class-signer.php';
 require_once __DIR__ . '/includes/class-verifier.php';
+require_once __DIR__ . '/includes/class-setup-state.php';
 require_once __DIR__ . '/includes/class-plugin.php';
 
 // GitHub auto-updates (admin, cron and WP-CLI only; front-end requests never check for updates).
@@ -40,7 +41,7 @@ if ( is_admin() || ( defined( 'DOING_CRON' ) && DOING_CRON ) || ( defined( 'WP_C
 }
 
 /**
- * Write the default settings row on activation; must-use installs get it from Plugin::check_first_run().
+ * Write the default settings and schedule the daily DNS check; must-use installs get both from Plugin::check_first_run().
  *
  * @since 1.2.0
  *
@@ -52,13 +53,14 @@ function wpdkm_activate(): void {
 register_activation_hook( __FILE__, 'wpdkm_activate' );
 
 /**
- * Delete the Verify tab's temporary results; settings and the key are kept.
+ * Unschedule the daily DNS check and delete the Verify tab's temporary results; settings and the key are kept.
  *
  * @since 1.2.0
  *
  * @return void
  */
 function wpdkm_deactivate(): void {
+	wp_clear_scheduled_hook( \WPMail_DKIM_Sign\CRON_DAILY_DNS_CHECK );
 	\WPMail_DKIM_Sign\delete_transients_by_prefix(
 		array( \WPMail_DKIM_Sign\TRANSIENT_CAPTURE_PREFIX, \WPMail_DKIM_Sign\TRANSIENT_DNS_CHECK_PREFIX )
 	);

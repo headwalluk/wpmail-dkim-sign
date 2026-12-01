@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 **Requires PHP 8.2 and WordPress 6.9.** Sites below either are not offered this update. 1.1.0 and earlier don't check minimum versions before offering an update, so a site still on one of them should update to 1.1.1 first.
 
+### Added
+
+- Setup progress notices. The plugin tracks how far setup has got (key generated, DNS record confirmed, signing turned on) and shows a notice for the next step on every admin screen until signing is on. Publishing the record and checking it is no longer mistaken for the last step. See [Setup progress and notices](docs/state-machine.md).
+- An error notice when signing is turned on but the DNS record hasn't been confirmed to match the key, for example just after **Regenerate key**.
+- A daily re-check of the DNS record through WP-Cron, once setup is confirmed. If it gets a definite wrong answer twice in a row, the notices come back and the site's admin email address gets one email. Signing is never turned off by it.
+- **Check DNS record** reports **Lookup failed** when the DNS query itself fails, instead of **No record found**.
+
 ### Changed
 
 - Minimum versions raised from PHP 8.0 and WordPress 6.0 to PHP 8.2 and WordPress 6.9.

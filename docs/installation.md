@@ -71,6 +71,8 @@ When **Check DNS record** reports **Match**, go back to the **Setup** tab, tick 
 
 From now on, mail sent through `wp_mail()` from the signing domain is signed.
 
+Until this step is done, a notice on every admin screen says signing is ready but turned off. It goes away once signing is on. [Setup progress and notices](state-machine.md) explains each notice.
+
 ## 7. Confirm at a real receiver
 
 On the **Verify** tab, enter an address at an external mailbox you can read, such as Gmail or outlook.com, and click **Send test email**. The page shows the headers as they left WordPress, so you can confirm a `DKIM-Signature:` header was attached.

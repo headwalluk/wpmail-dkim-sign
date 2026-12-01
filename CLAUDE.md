@@ -70,9 +70,28 @@ All hooks other than the updater's are registered in `Plugin::run()`.
   after signing
 - **`init`:** loads the text domain
 - **`added_option` / `updated_option` / `deleted_option`:** `Settings::flush_cache()` and
-  `Keypair::flush_cache()`, so a write in the same request is read back
-- **Admin only:** `check_first_run()` on `admin_init`, the settings menu, admin assets, and the
-  `admin_post_*` handlers for the `ACTION_*` constants
+  `Keypair::flush_cache()`, so a write in the same request is read back, and
+  `Setup_State::reset()`, which deletes the setup state when the settings or key change
+- **`wpdkm_daily_dns_check` (`CRON_DAILY_DNS_CHECK`):** `Setup_State::run_daily_check()`
+- **Admin only:** `check_first_run()` on `admin_init` (also schedules the cron event),
+  `Setup_State::advance_if_missing()` on `current_screen`, `Setup_State::render_notice()` on
+  `admin_notices`, the settings menu, admin assets, and the `admin_post_*` handlers for the
+  `ACTION_*` constants
+
+### Setup State Machine
+
+`wpdkm_setup_state` holds one of `unconfigured` → `key-generated` → `dns-validated` →
+`signing-enabled`. Design in `dev-notes/01-decisions.md` D13 to D15; operator view in
+`docs/state-machine.md`.
+
+- **`Setup_State::advance()` is the only writer.** It works the state out from scratch and
+  always writes one, even when the lookup fails. Signing on without a matching record stays at
+  `key-generated`, which shows the error notice
+- **DNS lookups happen only when advancing:** after a save, a key generate, regenerate or
+  delete, **Check DNS record** (whose result is passed in, so no second lookup), the daily
+  cron check, and on an admin screen when no valid state is stored. `render_notice()` only reads
+- **The daily check never changes `enabled`.** Two consecutive definite failures drop the state
+  and email `admin_email` once; `DNS_LOOKUP_FAILED` is logged and not counted
 
 ### Signing Flow
 
@@ -104,7 +123,8 @@ declares: any other name creates a dynamic property, which is deprecated from PH
 | `includes/class-settings.php` | Rules table, typed getters, settings page, form handlers, page data for the templates |
 | `includes/class-keypair.php` | RSA key generation, storage and loading, public key for the DNS record |
 | `includes/class-signer.php` | `phpmailer_init` signing and its pre-flight checks |
-| `includes/class-verifier.php` | Verify tab: test email with header capture, DNS check and misconfiguration probes |
+| `includes/class-verifier.php` | Verify tab: test email with header capture, DNS check (`check_dns()`) and misconfiguration probes |
+| `includes/class-setup-state.php` | Setup state machine, its admin notices and the daily DNS re-check |
 | `includes/class-github-updater.php` | The shared updater, ported from Quick 2FA. Never edit it here; see the skill's `github-updater.md` |
 | `admin-templates/` | Settings page and its partials (code-first templates) |
 | `uninstall.php` | Opt-in data removal |
@@ -116,6 +136,12 @@ declares: any other name creates a dynamic property, which is deprecated from PH
   rules table; a field no longer in the rules is ignored, and dropped on the next save. The
   row is written on activation and by `check_first_run()`
 - **`wpdkm_keypair`** (`OPT_KEYPAIR`): the private key PEM and its metadata
+- **`wpdkm_setup_state`** (`OPT_SETUP_STATE`): a `SETUP_STATE_*` slug, autoloaded.
+  **`wpdkm_dns_monitor`** (`OPT_DNS_MONITOR`): the daily check's failure count, not autoloaded.
+  Both are internal state, read directly rather than through `Settings`, and deleted whenever
+  the settings or key change
+- **Cron:** `wpdkm_daily_dns_check`, scheduled on activation and by `check_first_run()`,
+  cleared on deactivation and uninstall
 - **Transients:** test-email capture and DNS-check results (`TRANSIENT_*_PREFIX`, 30 minutes),
   the DNS zone lookup (24 hours), and the updater's release cache and failure back-off
 - **Uninstall deletes nothing by default.** Only with *Remove all data on uninstall* ticked
@@ -143,6 +169,8 @@ The skill's `public-contracts.md` has the rules. This plugin's contracts:
 |----------|----------|-------------|
 | Filters | `wpdkm_updater_enabled`, `wpdkm_dns_zone` | renamed or removed, or an argument is removed or reordered |
 | Stored keys and formats | `wpdkm_settings` and its field names, `wpdkm_keypair` | a constant's **value** or a stored format changes. A changed keypair key loses the private key, and signing stops until DNS is republished |
+| Setup states | `unconfigured`, `key-generated`, `dns-validated`, `signing-enabled` in `wpdkm_setup_state` | a slug's value changes. Stored data; add new states, never rename |
+| Cron hook | `wpdkm_daily_dns_check` | renamed. Sites keep a scheduled event for the old name until deactivation |
 | Stored date format | keypair metadata dates, `DATE_FORMAT` (`Y-m-d H:i:s T`) | the format changes. Dates are stored as these strings, not Unix timestamps |
 | Script and style handles | `wpdkm-admin` | renamed |
 | Settings page URL | `options-general.php?page=wpmail-dkim-sign` (`MENU_SLUG`) | `MENU_SLUG` changes. Bookmarks and docs break |

@@ -140,6 +140,19 @@ function log_debug( string $message ): void {
 }
 
 /**
+ * Schedule the daily DNS record check unless it is already scheduled.
+ *
+ * @since 1.2.0
+ *
+ * @return void
+ */
+function schedule_daily_dns_check(): void {
+	if ( false === wp_next_scheduled( CRON_DAILY_DNS_CHECK ) ) {
+		wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', CRON_DAILY_DNS_CHECK );
+	}
+}
+
+/**
  * Get a translated explanation of why a message was left unsigned.
  *
  * @since 1.2.0

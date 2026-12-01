@@ -447,6 +447,7 @@ class Settings {
 			redirect_to_settings( NOTICE_INVALID );
 		} else {
 			update_option( OPT_SETTINGS, $clean, true );
+			Plugin::instance()->get_setup_state()->advance();
 			redirect_to_settings( NOTICE_SAVED );
 		}
 	}
@@ -463,6 +464,7 @@ class Settings {
 		require_manage_capability();
 
 		$is_generated = Plugin::instance()->get_keypair()->generate();
+		Plugin::instance()->get_setup_state()->advance();
 		redirect_to_settings( $is_generated ? NOTICE_KEY_GENERATED : NOTICE_KEY_ERROR );
 	}
 
@@ -478,6 +480,7 @@ class Settings {
 		require_manage_capability();
 
 		$is_generated = Plugin::instance()->get_keypair()->generate();
+		Plugin::instance()->get_setup_state()->advance();
 		redirect_to_settings( $is_generated ? NOTICE_KEY_REPLACED : NOTICE_KEY_ERROR );
 	}
 
@@ -493,6 +496,7 @@ class Settings {
 		require_manage_capability();
 
 		Plugin::instance()->get_keypair()->delete();
+		Plugin::instance()->get_setup_state()->advance();
 		redirect_to_settings( NOTICE_KEY_DELETED );
 	}
 

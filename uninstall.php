@@ -16,6 +16,8 @@ require_once __DIR__ . '/constants.php';
 require_once __DIR__ . '/functions-private.php';
 require_once __DIR__ . '/includes/class-github-updater.php';
 
+wp_clear_scheduled_hook( CRON_DAILY_DNS_CHECK );
+
 $wpdkm_settings = get_option( OPT_SETTINGS, array() );
 
 $wpdkm_remove_data = is_array( $wpdkm_settings )

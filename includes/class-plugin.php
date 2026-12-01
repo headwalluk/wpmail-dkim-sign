@@ -62,6 +62,15 @@ class Plugin {
 	private ?Verifier $verifier = null;
 
 	/**
+	 * Setup state service, created on first use.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @var Setup_State|null
+	 */
+	private ?Setup_State $setup_state = null;
+
+	/**
 	 * Get the single instance of the class.
 	 *
 	 * @since 1.2.0
@@ -87,18 +96,26 @@ class Plugin {
 		// Translations.
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 
-		// Request-scoped caches, dropped when their option is written.
+		// Request-scoped caches and the setup state, dropped when the settings or key are written.
 		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $option_hook ) {
 			add_action( $option_hook, array( $this->get_settings(), 'flush_cache' ) );
 			add_action( $option_hook, array( $this->get_keypair(), 'flush_cache' ) );
+			add_action( $option_hook, array( $this->get_setup_state(), 'reset' ) );
 		}
+
+		// Daily DNS record re-check, from WP-Cron.
+		add_action( CRON_DAILY_DNS_CHECK, array( $this->get_setup_state(), 'run_daily_check' ) );
 
 		// Mail signing, in every request context.
 		add_action( 'phpmailer_init', array( $this->get_signer(), 'sign' ), SIGNER_PRIORITY, 1 );
 
 		if ( is_admin() ) {
-			// First-run defaults, for installs where the activation hook never fired.
+			// First-run defaults and cron event, for installs where the activation hook never fired.
 			add_action( 'admin_init', array( $this, 'check_first_run' ) );
+
+			// Setup state: worked out on a real admin screen when missing, then its notice.
+			add_action( 'current_screen', array( $this->get_setup_state(), 'advance_if_missing' ) );
+			add_action( 'admin_notices', array( $this->get_setup_state(), 'render_notice' ) );
 
 			// Settings page and form handlers.
 			add_action( 'admin_menu', array( $this->get_settings(), 'register_menu' ) );
@@ -131,7 +148,7 @@ class Plugin {
 	}
 
 	/**
-	 * Write the default settings row when none is stored.
+	 * Write the default settings row when none is stored, and schedule the daily DNS check.
 	 *
 	 * @since 1.2.0
 	 *
@@ -141,6 +158,8 @@ class Plugin {
 		if ( false === get_option( OPT_SETTINGS ) ) {
 			add_option( OPT_SETTINGS, get_default_settings() );
 		}
+
+		schedule_daily_dns_check();
 	}
 
 	/**
@@ -186,6 +205,21 @@ class Plugin {
 		}
 
 		return $this->signer;
+	}
+
+	/**
+	 * Get the Setup_State service, creating it on first use.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return Setup_State
+	 */
+	public function get_setup_state(): Setup_State {
+		if ( is_null( $this->setup_state ) ) {
+			$this->setup_state = new Setup_State();
+		}
+
+		return $this->setup_state;
 	}
 
 	/**

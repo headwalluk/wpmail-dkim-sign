@@ -7,6 +7,7 @@ DKIM signing for mail sent through `wp_mail()`, attached at the WordPress layer 
 - [Installation walkthrough](installation.md): from install to a verified `dkim=pass` at a real mailbox
 - [How it works](how-it-works.md): what gets signed, the pre-flight checks, canonicalisation, key storage, and what the plugin doesn't cover
 - [Configuration](configuration.md): every setting, key management and rotation, data retention
+- [Setup progress and notices](state-machine.md): the four setup states, the admin notices, and the daily DNS re-check
 - [Troubleshooting](troubleshooting.md): DNS mistakes, unsigned mail, body-rewriting relays, alignment
 
 ## For server administrators

@@ -16,6 +16,7 @@ For site administrators:
 - [Installation walkthrough](docs/installation.md): from install to a verified `dkim=pass` at a real mailbox
 - [How it works](docs/how-it-works.md): what gets signed, the pre-flight checks, canonicalisation and key storage
 - [Configuration](docs/configuration.md): every setting, key rotation, the Verify tab and data retention
+- [Setup progress and notices](docs/state-machine.md): the four setup states, the admin notices, and the daily DNS re-check
 - [Troubleshooting](docs/troubleshooting.md): DNS mistakes, unsigned mail, body-rewriting relays
 
 For server administrators:

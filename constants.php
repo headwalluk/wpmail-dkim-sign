@@ -43,9 +43,25 @@ const TAB_VERIFY = 'verify';
 
 /* ---------- wp_options row keys ---------- */
 
-const OPTION_PREFIX = 'wpdkm_';
-const OPT_SETTINGS  = 'wpdkm_settings';
-const OPT_KEYPAIR   = 'wpdkm_keypair';
+const OPTION_PREFIX   = 'wpdkm_';
+const OPT_SETTINGS    = 'wpdkm_settings';
+const OPT_KEYPAIR     = 'wpdkm_keypair';
+const OPT_SETUP_STATE = 'wpdkm_setup_state';
+const OPT_DNS_MONITOR = 'wpdkm_dns_monitor';
+
+/* ---------- Setup states, in order (stored values) ---------- */
+
+const SETUP_STATE_UNCONFIGURED    = 'unconfigured';
+const SETUP_STATE_KEY_GENERATED   = 'key-generated';
+const SETUP_STATE_DNS_VALIDATED   = 'dns-validated';
+const SETUP_STATE_SIGNING_ENABLED = 'signing-enabled';
+
+/* ---------- Daily DNS re-check ---------- */
+
+const CRON_DAILY_DNS_CHECK = 'wpdkm_daily_dns_check';
+
+// Consecutive definite failures before the state drops back to key-generated.
+const DNS_FAILURES_BEFORE_REGRESS = 2;
 
 /* ---------- Field names inside the wpdkm_settings row ---------- */
 
@@ -118,6 +134,7 @@ const DNS_PARSE_ERROR             = 'parse_error';
 const DNS_NO_LOCAL_KEY            = 'no_local_key';
 const DNS_DOUBLED_ZONE            = 'doubled_zone';
 const DNS_MISSING_DOMAINKEY_LABEL = 'missing_domainkey_label';
+const DNS_LOOKUP_FAILED           = 'lookup_failed';
 
 /* ---------- Transient key prefixes + TTLs ---------- */
 

@@ -170,6 +170,21 @@ class Verifier {
 		check_admin_referer( ACTION_CHECK_DNS, NONCE_CHECK_DNS );
 		require_manage_capability();
 
+		$result = $this->check_dns();
+		set_transient( $this->get_dns_transient_key(), $result, VERIFY_RESULT_TTL );
+		Plugin::instance()->get_setup_state()->advance( $result );
+
+		redirect_to_settings( NOTICE_DNS_CHECKED, TAB_VERIFY );
+	}
+
+	/**
+	 * Look up the configured record and compare it with the stored key.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return array{status: string, published_b64: string|null, detail: string|null, misconfig_name?: string, checked_at: string, name: string}
+	 */
+	public function check_dns(): array {
 		$plugin   = Plugin::instance();
 		$settings = $plugin->get_settings();
 		$selector = $settings->get_string( SETTING_SELECTOR );
@@ -180,16 +195,15 @@ class Verifier {
 		$result['checked_at'] = get_formatted_now();
 		$result['name']       = $name;
 
-		set_transient( $this->get_dns_transient_key(), $result, VERIFY_RESULT_TTL );
-
-		redirect_to_settings( NOTICE_DNS_CHECKED, TAB_VERIFY );
+		return $result;
 	}
 
 	/**
 	 * Look up the record and compare its p= with the local key, giving a DNS_* status.
 	 *
 	 * When nothing is published at the name, looks for the record at the names that
-	 * common DNS-entry mistakes produce.
+	 * common DNS-entry mistakes produce. A lookup that errors, with no probe hit,
+	 * gives DNS_LOOKUP_FAILED rather than DNS_NXDOMAIN.
 	 *
 	 * @since 1.0.0
 	 *
@@ -231,6 +245,11 @@ class Verifier {
 
 				if ( ! is_null( $misconfig ) ) {
 					$result = $misconfig;
+				} elseif ( false === $records ) {
+					// Some PHP builds also return false for NXDOMAIN, so this is not taken as a definite answer.
+					$result['status'] = DNS_LOOKUP_FAILED;
+				} else {
+					// Nothing published at the name or at the probed names.
 				}
 			}
 		}
