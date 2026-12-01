@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Check DNS record** now reads the DKIM record the way receiving servers do. It used to accept invalid records, such as `v=DKIM1.0`, and reject valid ones with spaces around `=` or without the optional `v=`. It now also reports an RSA key type mismatch, a revoked (empty) key, and **More than one record** when several TXT records share the record name, which makes receivers' results unpredictable. Introduced in 1.0.0. Found by code analysis.
 - When a request sent more than one email, the DKIM settings from the first stayed on WordPress's shared mailer. A later message from a different domain went out with a signature for the first domain, which fails DMARC alignment, and turning signing off didn't take effect until the next request. Each message is now signed, or left unsigned, on its own. Introduced in 1.0.0. Found by code analysis.
 - Saving the settings now drops the old `canonicalisation` field, as the 1.1.0 notes said it would. Introduced in 1.1.0.
 - If another plugin stopped a test email before it was built, the Verify tab could show the previous test's headers as this one's. Introduced in 1.0.0.

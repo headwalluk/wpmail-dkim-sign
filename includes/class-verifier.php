@@ -228,17 +228,26 @@ class Verifier {
 			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dns_get_record() warns on NXDOMAIN; the empty result is handled below.
 			$records = @dns_get_record( $name, DNS_TXT );
 
-			if ( is_array( $records ) && ! empty( $records ) ) {
-				$published = $this->find_dkim_p_value( $records );
+			if ( is_array( $records ) && count( $records ) > 1 ) {
+				// RFC 6376 3.6.2.2: more than one TXT record at a selector gives undefined results.
+				$result['status'] = DNS_MULTIPLE_RECORDS;
+				$result['detail'] = sprintf(
+					/* translators: %d: number of TXT records found. */
+					_n( 'Found %d TXT record at this name.', 'Found %d TXT records at this name.', count( $records ), 'wpmail-dkim-sign' ),
+					count( $records )
+				);
+			} elseif ( is_array( $records ) && 1 === count( $records ) ) {
+				$parsed = $this->parse_key_record( (string) ( $records[0]['txt'] ?? '' ) );
 
-				if ( is_null( $published ) ) {
+				if ( ! is_null( $parsed['problem'] ) ) {
 					$result['status'] = DNS_PARSE_ERROR;
-				} elseif ( $published === $local_b64 ) {
+					$result['detail'] = $parsed['problem'];
+				} elseif ( $parsed['public_key'] === $local_b64 ) {
 					$result['status']        = DNS_MATCH;
-					$result['published_b64'] = $published;
+					$result['published_b64'] = $parsed['public_key'];
 				} else {
 					$result['status']        = DNS_MISMATCH;
-					$result['published_b64'] = $published;
+					$result['published_b64'] = $parsed['public_key'];
 				}
 			} else {
 				$misconfig = $this->probe_misconfigurations( $name, $zone, $selector, $domain );
@@ -314,7 +323,7 @@ class Verifier {
 	}
 
 	/**
-	 * Look up a name and return the first DKIM record's p= value, or null.
+	 * Look up a name and return the public key of the first usable DKIM key record there, or null.
 	 *
 	 * @since 1.0.0
 	 *
@@ -325,34 +334,101 @@ class Verifier {
 	private function find_dkim_p_at( string $name ): ?string {
 		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dns_get_record() warns on NXDOMAIN; the empty result is handled below.
 		$records = @dns_get_record( $name, DNS_TXT );
+		$result  = null;
 
-		return ( is_array( $records ) && ! empty( $records ) ) ? $this->find_dkim_p_value( $records ) : null;
-	}
+		foreach ( is_array( $records ) ? $records : array() as $record ) {
+			$parsed = $this->parse_key_record( (string) ( $record['txt'] ?? '' ) );
 
-	/**
-	 * Get the p= value of the first v=DKIM1 record that has one, or null.
-	 *
-	 * PHP's dns_get_record() joins a multi-string TXT record into its 'txt' field.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param array<int, array<string, mixed>> $records dns_get_record() output.
-	 *
-	 * @return string|null
-	 */
-	private function find_dkim_p_value( array $records ): ?string {
-		$result = null;
-
-		foreach ( $records as $record ) {
-			$txt = (string) ( $record['txt'] ?? '' );
-
-			if ( str_contains( $txt, 'v=DKIM1' ) && 1 === preg_match( '/p=([A-Za-z0-9+\/=]+)/', $txt, $matches ) ) {
-				$result = $matches[1];
+			if ( ! is_null( $parsed['public_key'] ) ) {
+				$result = $parsed['public_key'];
 				break;
 			}
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Read one TXT record as a DKIM key record (RFC 6376 3.6.1) usable with this plugin's RSA key.
+	 *
+	 * PHP's dns_get_record() joins a multi-string TXT record into its 'txt' field.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $txt Record text.
+	 *
+	 * @return array{public_key: string|null, problem: string|null} The base64 key, or a translated reason it isn't usable.
+	 */
+	private function parse_key_record( string $txt ): array {
+		$tags    = array();
+		$problem = null;
+
+		foreach ( explode( ';', $txt ) as $tag_spec ) {
+			$tag_spec        = trim( $tag_spec );
+			$equals_position = strpos( $tag_spec, '=' );
+
+			if ( '' === $tag_spec ) {
+				// Empty specs come from a trailing or doubled ";", which the grammar allows.
+				continue;
+			}
+
+			$tag_name = false === $equals_position ? $tag_spec : trim( substr( $tag_spec, 0, $equals_position ) );
+
+			if ( false === $equals_position ) {
+				/* translators: %s: text found in the DNS record. */
+				$problem = sprintf( __( 'The record has "%s" where a tag=value pair should be.', 'wpmail-dkim-sign' ), $tag_spec );
+				break;
+			} elseif ( array_key_exists( $tag_name, $tags ) ) {
+				/* translators: %s: DKIM tag name, such as p. */
+				$problem = sprintf( __( 'The record has the "%s=" tag more than once.', 'wpmail-dkim-sign' ), $tag_name );
+				break;
+			} elseif ( 'v' === $tag_name && ! empty( $tags ) ) {
+				$problem = __( 'The "v=" tag must come first in the record.', 'wpmail-dkim-sign' );
+				break;
+			} else {
+				$tags[ $tag_name ] = trim( substr( $tag_spec, $equals_position + 1 ) );
+			}
+		}
+
+		$public_key = (string) preg_replace( '/\s+/', '', $tags['p'] ?? '' );
+
+		if ( ! is_null( $problem ) ) {
+			// Already found.
+		} elseif ( isset( $tags['v'] ) && 'DKIM1' !== $tags['v'] ) {
+			/* translators: %s: value of the record's v= tag. */
+			$problem = sprintf( __( 'The record says "v=%s"; it must be "v=DKIM1".', 'wpmail-dkim-sign' ), $tags['v'] );
+		} elseif ( 'rsa' !== ( $tags['k'] ?? 'rsa' ) ) {
+			/* translators: %s: value of the record's k= tag. */
+			$problem = sprintf( __( 'The record is for a "%s" key, but this site signs with an RSA key ("k=rsa").', 'wpmail-dkim-sign' ), $tags['k'] );
+		} elseif ( isset( $tags['h'] ) && ! in_array( 'sha256', $this->split_tag_list( $tags['h'] ), true ) ) {
+			$problem = __( 'The record\'s "h=" tag does not allow sha256, which this site signs with.', 'wpmail-dkim-sign' );
+		} elseif ( isset( $tags['s'] ) && empty( array_intersect( array( '*', 'email' ), $this->split_tag_list( $tags['s'] ) ) ) ) {
+			$problem = __( 'The record\'s "s=" tag does not allow email.', 'wpmail-dkim-sign' );
+		} elseif ( ! isset( $tags['p'] ) ) {
+			$problem = __( 'The record has no "p=" tag holding the public key.', 'wpmail-dkim-sign' );
+		} elseif ( '' === $public_key ) {
+			$problem = __( 'The record\'s "p=" tag is empty, which marks the key as revoked.', 'wpmail-dkim-sign' );
+		} else {
+			// A usable key record.
+		}
+
+		return array(
+			'public_key' => is_null( $problem ) ? $public_key : null,
+			'problem'    => $problem,
+		);
+	}
+
+	/**
+	 * Split a colon-separated tag value into its trimmed items.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $value Tag value, such as "sha1:sha256".
+	 *
+	 * @return string[]
+	 */
+	private function split_tag_list( string $value ): array {
+		return array_map( 'trim', explode( ':', $value ) );
 	}
 
 	/**

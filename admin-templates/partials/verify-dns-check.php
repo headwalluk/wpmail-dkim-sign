@@ -37,6 +37,11 @@ defined( 'ABSPATH' ) || die();
 			'label' => _x( 'Lookup failed', 'DNS check result: the DNS query itself did not complete', 'wpmail-dkim-sign' ),
 			'body'  => __( 'The server could not complete the DNS lookup, so the record could be missing or simply unreachable from here. Try again in a few minutes. If it keeps failing, the server may not be able to make DNS lookups at all.', 'wpmail-dkim-sign' ),
 		),
+		DNS_MULTIPLE_RECORDS        => array(
+			'kind'  => 'bad',
+			'label' => _x( 'More than one record', 'DNS check result: several TXT records at the DKIM name', 'wpmail-dkim-sign' ),
+			'body'  => __( 'There is more than one TXT record at this name. Receiving servers may pick any of them, so the result is unpredictable. Delete every TXT record at this name except the one shown on the Setup tab.', 'wpmail-dkim-sign' ),
+		),
 		DNS_PARSE_ERROR             => array(
 			'kind'  => 'bad',
 			'label' => __( 'Record present but unparseable', 'wpmail-dkim-sign' ),

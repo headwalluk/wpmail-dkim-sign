@@ -40,7 +40,11 @@ Copy **Value (single string)** from the Setup tab, replace the published value, 
 
 ### Record present but unparseable
 
-There is a TXT record at the name, but it doesn't contain a valid `v=DKIM1` record with a `p=` value. The value has usually been truncated or mangled while pasting. Copy it again from the Setup tab, or try **Value (chunked form)** if your provider limits string length.
+There is a TXT record at the name, but it isn't a DKIM key record this site can use. The line under the result says what's wrong: a `v=` other than exactly `DKIM1`, a key type other than RSA, an empty `p=` (which marks a key as revoked), or text that isn't `tag=value` pairs. The value has usually been truncated or mangled while pasting. Copy it again from the Setup tab, or try **Value (chunked form)** if your provider limits string length.
+
+### More than one record
+
+There are two or more TXT records at the record name. DKIM allows only one; with more, each receiving server may pick a different one, so some mail passes and some fails. This usually happens during a key change, when the old record is left in place alongside the new one. Delete every TXT record at that name except the one on the Setup tab. The daily re-check treats this as a failed check.
 
 ### No local key
 

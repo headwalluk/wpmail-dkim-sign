@@ -138,6 +138,7 @@ const DNS_NO_LOCAL_KEY            = 'no_local_key';
 const DNS_DOUBLED_ZONE            = 'doubled_zone';
 const DNS_MISSING_DOMAINKEY_LABEL = 'missing_domainkey_label';
 const DNS_LOOKUP_FAILED           = 'lookup_failed';
+const DNS_MULTIPLE_RECORDS        = 'multiple_records';
 
 /* ---------- Transient key prefixes + TTLs ---------- */
 
