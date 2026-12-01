@@ -197,7 +197,7 @@ class Settings {
 	}
 
 	/**
-	 * Validate a signing domain, lowercased with any leading "www." removed.
+	 * Validate a signing domain, lowercased, with any leading "www." and trailing root dot removed.
 	 *
 	 * @since 1.0.0
 	 *
@@ -212,7 +212,8 @@ class Settings {
 			$candidate = (string) preg_replace( '/^www\./', '', strtolower( trim( $value ) ) );
 
 			if ( false !== filter_var( $candidate, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME ) ) {
-				$result = $candidate;
+				// The validator allows one root dot; it never appears in a From: address, so it would stop every match.
+				$result = rtrim( $candidate, '.' );
 			}
 		}
 

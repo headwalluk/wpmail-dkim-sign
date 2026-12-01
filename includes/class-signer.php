@@ -171,7 +171,7 @@ class Signer {
 		$from_domain = null;
 
 		if ( false !== $at_position ) {
-			$from_domain = strtolower( substr( $from, $at_position + 1 ) );
+			$from_domain = rtrim( strtolower( substr( $from, $at_position + 1 ) ), '.' );
 		}
 
 		return $from_domain;
