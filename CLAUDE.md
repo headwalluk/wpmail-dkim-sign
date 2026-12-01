@@ -87,6 +87,8 @@ All hooks other than the updater's are registered in `Plugin::run()`.
 - **`Setup_State::advance()` is the only writer.** It works the state out from scratch and
   always writes one, even when the lookup fails. Signing on without a matching record stays at
   `key-generated`, which shows the error notice
+- **A failed lookup doesn't undo a confirmation** (D16): `DNS_LOOKUP_FAILED` with a matching
+  `wpdkm_dns_validated` fingerprint counts as a match
 - **DNS lookups happen only when advancing:** after a save, a key generate, regenerate or
   delete, **Check DNS record** (whose result is passed in, so no second lookup), the daily
   cron check, and on an admin screen when no valid state is stored. `render_notice()` only reads
@@ -139,7 +141,8 @@ declares: any other name creates a dynamic property, which is deprecated from PH
 - **`wpdkm_setup_state`** (`OPT_SETUP_STATE`): a `SETUP_STATE_*` slug, autoloaded.
   **`wpdkm_dns_monitor`** (`OPT_DNS_MONITOR`): the daily check's failure count, not autoloaded.
   Both are internal state, read directly rather than through `Settings`, and deleted whenever
-  the settings or key change
+  the settings or key change. **`wpdkm_dns_validated`** (`OPT_DNS_VALIDATED`): fingerprint of the
+  record name and key last confirmed (D16); survives the reset, deleted on a definite failure
 - **Cron:** `wpdkm_daily_dns_check`, scheduled on activation and by `check_first_run()`,
   cleared on deactivation and uninstall
 - **Transients:** test-email capture and DNS-check results (`TRANSIENT_*_PREFIX`, 30 minutes),

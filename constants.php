@@ -49,6 +49,9 @@ const OPT_KEYPAIR     = 'wpdkm_keypair';
 const OPT_SETUP_STATE = 'wpdkm_setup_state';
 const OPT_DNS_MONITOR = 'wpdkm_dns_monitor';
 
+// Fingerprint of the last record confirmed to match; kept through a state reset.
+const OPT_DNS_VALIDATED = 'wpdkm_dns_validated';
+
 /* ---------- Setup states, in order (stored values) ---------- */
 
 const SETUP_STATE_UNCONFIGURED    = 'unconfigured';

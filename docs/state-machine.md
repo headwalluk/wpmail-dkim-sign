@@ -28,6 +28,8 @@ Whenever the settings or the key change, by any means, the plugin forgets the st
 - **Deleting the key pair** drops it to `unconfigured`
 - **Check DNS record** on the Verify tab moves the state on as soon as the record matches
 
+If the DNS lookup itself fails at one of those moments (a resolver timeout, say), the plugin doesn't take that as a missing record. When the same record name and key were confirmed before, setup stays confirmed; otherwise it stays at `key-generated` until a check gets an answer. A new key, or a changed signing domain or selector, always needs a fresh confirmation.
+
 Working the state out involves a DNS lookup. The plugin makes one only at those moments, and once on the first admin page load after an update to 1.2.0. Showing a notice never looks anything up, so admin pages don't wait on DNS.
 
 ## Signing turned on before the record is confirmed

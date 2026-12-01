@@ -19,6 +19,7 @@
 - `wpdkm_keypair`: the private key, the public key and the creation date, around 3 KB, not autoloaded
 - `wpdkm_setup_state`: how far setup has got, one of `unconfigured`, `key-generated`, `dns-validated` or `signing-enabled`; autoloaded, because every admin page reads it for its notice. See [Setup progress and notices](state-machine.md)
 - `wpdkm_dns_monitor`: the daily re-check's failure count, last check time and last result, not autoloaded
+- `wpdkm_dns_validated`: a hash of the record name and public key last confirmed to match, so a DNS lookup that fails doesn't undo a confirmed setup; not autoloaded
 
 **Transients:**
 

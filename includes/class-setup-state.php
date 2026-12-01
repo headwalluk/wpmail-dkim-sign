@@ -59,7 +59,8 @@ class Setup_State {
 	/**
 	 * Work the state out from scratch and store it, the only place the state is written.
 	 *
-	 * Makes one DNS lookup when a key is stored, unless $dns_result is passed in.
+	 * Makes one DNS lookup when a key is stored, unless $dns_result is passed in. A failed
+	 * lookup counts as a match when the same record and key were confirmed before (D16).
 	 *
 	 * @since 1.2.0
 	 *
@@ -72,12 +73,25 @@ class Setup_State {
 		$state  = SETUP_STATE_UNCONFIGURED;
 
 		if ( $plugin->get_keypair()->has_key() ) {
-			$state      = SETUP_STATE_KEY_GENERATED;
-			$dns_result = $dns_result ?? $plugin->get_verifier()->check_dns();
+			$state       = SETUP_STATE_KEY_GENERATED;
+			$dns_result  = $dns_result ?? $plugin->get_verifier()->check_dns();
+			$status      = (string) ( $dns_result['status'] ?? '' );
+			$fingerprint = $this->get_record_fingerprint();
 
-			if ( DNS_MATCH === ( $dns_result['status'] ?? '' ) ) {
-				$state = $plugin->get_settings()->get_bool( SETTING_ENABLED ) ? SETUP_STATE_SIGNING_ENABLED : SETUP_STATE_DNS_VALIDATED;
+			if ( DNS_MATCH === $status ) {
+				update_option( OPT_DNS_VALIDATED, $fingerprint, false );
 				delete_option( OPT_DNS_MONITOR );
+			} elseif ( in_array( $status, self::DEFINITE_FAILURES, true ) ) {
+				delete_option( OPT_DNS_VALIDATED );
+			} else {
+				// No definite answer: whatever was confirmed before still stands.
+			}
+
+			$is_confirmed = DNS_MATCH === $status
+				|| ( DNS_LOOKUP_FAILED === $status && get_option( OPT_DNS_VALIDATED ) === $fingerprint );
+
+			if ( $is_confirmed ) {
+				$state = $plugin->get_settings()->get_bool( SETTING_ENABLED ) ? SETUP_STATE_SIGNING_ENABLED : SETUP_STATE_DNS_VALIDATED;
 			}
 		}
 
@@ -286,6 +300,21 @@ class Setup_State {
 		if ( ! wp_mail( (string) get_option( 'admin_email' ), $subject, $body ) ) {
 			log_error( 'could not send the DNS record alert to admin_email.' );
 		}
+	}
+
+	/**
+	 * Fingerprint the record name and public key, so a confirmation is tied to both.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return string
+	 */
+	private function get_record_fingerprint(): string {
+		$plugin   = Plugin::instance();
+		$settings = $plugin->get_settings();
+		$name     = $settings->get_string( SETTING_SELECTOR ) . '._domainkey.' . $settings->get_string( SETTING_DOMAIN );
+
+		return hash( 'sha256', $name . '|' . (string) $plugin->get_keypair()->get_public_dkim_value() );
 	}
 
 	/**
