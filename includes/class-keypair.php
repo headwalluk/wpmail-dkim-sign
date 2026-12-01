@@ -164,7 +164,7 @@ class Keypair {
 	 *
 	 * @return bool
 	 */
-	public function exists(): bool {
+	public function has_key(): bool {
 		return ! is_null( $this->load() );
 	}
 
