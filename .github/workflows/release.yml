@@ -13,8 +13,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Third-party actions are pinned to a commit SHA, with the release it is as a comment.
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Get version from tag
         id: get_version
@@ -30,8 +33,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          # The updater compares WPDKM_VERSION against the release tag, so a
-          # header bumped without the constant advertises a permanent false update.
+          # A header and constant that disagree make the updater advertise
+          # a permanent phantom update, so refuse to build.
           HEADER_VERSION=$(sed -n 's/^ \* Version:[[:space:]]*\(.*\)$/\1/p' wpmail-dkim-sign.php | head -1 | tr -d '[:space:]')
           CONSTANT_VERSION=$(sed -n "s/^define( 'WPDKM_VERSION', '\(.*\)' );[[:space:]]*$/\1/p" wpmail-dkim-sign.php | head -1 | tr -d '[:space:]')
 
@@ -68,21 +71,10 @@ jobs:
           cp wpmail-dkim-sign-${{ steps.get_version.outputs.version }}.zip wpmail-dkim-sign.zip
           cd ..
 
-      - name: Upload versioned zip as artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: wpmail-dkim-sign-${{ steps.get_version.outputs.version }}
-          path: build/wpmail-dkim-sign-${{ steps.get_version.outputs.version }}.zip
-
-      - name: Upload generic zip as artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: wpmail-dkim-sign
-          path: build/wpmail-dkim-sign.zip
-
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
+          fail_on_unmatched_files: true
           files: |
             build/wpmail-dkim-sign-${{ steps.get_version.outputs.version }}.zip
             build/wpmail-dkim-sign.zip
@@ -98,5 +90,3 @@ jobs:
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for full release notes.
           draft: false
           prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
