@@ -27,7 +27,7 @@
 | `wpmail_dkim_sign_github_release` | 12 hours | The latest release found on GitHub |
 | `wpmail_dkim_sign_github_failed` | 1 hour | Set after a failed GitHub lookup, to hold off retrying |
 
-There are no custom tables, files, cron events or background processes. Uninstalling removes the options and the updater transients only if **Remove all plugin data** is ticked; see [Configuration](configuration.md#setup-tab-data-retention).
+There are no custom tables, files, cron events or background processes. Deactivating deletes the two Verify tab transients and keeps everything else. Uninstalling removes every `wpdkm_` option and all of the transients above only if **Remove all plugin data** is ticked; see [Configuration](configuration.md#setup-tab-data-retention).
 
 ## Chroot OpenSSL configuration
 

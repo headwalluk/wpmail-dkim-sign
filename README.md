@@ -4,54 +4,29 @@
 [![PHP](https://img.shields.io/badge/PHP-8.2+-purple.svg)](https://www.php.net/)
 [![WordPress](https://img.shields.io/badge/WordPress-6.9+-21759B.svg)](https://wordpress.org/)
 [![License](https://img.shields.io/badge/license-GPL--2.0+-green.svg)](LICENSE)
-[![Coding Standards](https://img.shields.io/badge/WordPress-Coding%20Standards-blue.svg)](https://github.com/WordPress/WordPress-Coding-Standards)
 
-DKIM-sign outbound WordPress mail at the WP layer, so a valid DKIM-Signature header is attached before the message reaches your upstream SMTP relay.
+WP Mail DKIM Sign adds a DKIM signature to the mail WordPress sends through `wp_mail()`, before it leaves the site for the upstream mail server. It generates the key in the admin, shows the DNS record to publish, and checks both the record and a signed test message without leaving the settings page.
 
-## Who it's for
-
-WordPress sites whose outbound mail goes through an SMTP relay that does not sign DKIM on their behalf — including sites relayed via shared hosting MTAs (Postfix + Amavis, ISPConfig, commercial mail services) where per-domain DKIM signing isn't enrolled at the relay.
-
-Particularly relevant since Microsoft (Outlook.com, Hotmail, M365) tightened authentication requirements in early 2026 and now silently rejects or junks unsigned mail even with valid SPF and DMARC. If your client mail is landing in Microsoft Junk despite SPF and DMARC being green, this plugin almost certainly fixes it.
-
-## What it does
-
-- Hooks `phpmailer_init` to attach a valid DKIM-Signature header to `wp_mail()` output
-- Self-service RSA-2048 key generation in the admin — no shell access required
-- DNS TXT record display with separate **Host name** and **Full record name** copy options, plus a chunked value for DNS providers that limit string length
-- **Send test email** button captures the prepared headers post-signing so you can confirm the signature without leaving the admin
-- **Check DNS record** button does a fresh DNS lookup, compares the published `p=` to the locally-stored public key, and actively probes for common misconfigurations (doubled zone, missing `_domainkey` label)
-- Aligns the DKIM `d=` parameter with the From: header domain — DMARC alignment passes
-- Steps aside cleanly if another plugin (WP Mail SMTP, FluentSMTP, etc.) is already configured to sign — no double-signing
-- Auto-updates via the bundled GitHub updater
-
-## Install
-
-1. Download `wpmail-dkim-sign.zip` from the [latest release](https://github.com/headwalluk/wpmail-dkim-sign/releases/latest)
-2. WordPress admin → Plugins → Add New → Upload Plugin → choose the zip → Install Now → Activate
-3. Settings → WP Mail DKIM to configure
-
-Future updates arrive automatically via the bundled GitHub updater. See [`docs/installation.md`](docs/installation.md) for the full setup walkthrough including DNS publication and verification.
-
-### Requirements
-
-- WordPress 6.9 or later
-- PHP 8.2 or later
-- OpenSSL extension for PHP (almost always present)
-
-If your PHP-FPM pool runs in a chroot jail, OpenSSL needs a small additional config inside the jail — see [`docs/self-hosting.md`](docs/self-hosting.md).
+It is for WordPress sites whose outbound mail goes through a relay that doesn't sign DKIM for them, such as a shared hosting MTA or a mail service where per-domain signing isn't set up. Microsoft (Outlook.com, Hotmail, Microsoft 365) tightened its authentication requirements in early 2026 and now rejects or junks unsigned mail even when SPF and DMARC pass. If a site's mail lands in Microsoft's Junk folder despite SPF and DMARC being green, this is usually why.
 
 ## Documentation
 
-Full user and developer documentation lives in [`docs/`](docs/):
+For site administrators:
 
-- [Installation walkthrough](docs/installation.md): from install to a verified `dkim=pass`
-- [How it works](docs/how-it-works.md): what gets signed, the pre-flight checks, canonicalisation
-- [Configuration](docs/configuration.md): every setting, key rotation, data retention
+- [Installation walkthrough](docs/installation.md): from install to a verified `dkim=pass` at a real mailbox
+- [How it works](docs/how-it-works.md): what gets signed, the pre-flight checks, canonicalisation and key storage
+- [Configuration](docs/configuration.md): every setting, key rotation, the Verify tab and data retention
 - [Troubleshooting](docs/troubleshooting.md): DNS mistakes, unsigned mail, body-rewriting relays
-- [Self-hosting](docs/self-hosting.md): requirements, stored data, chroot OpenSSL configuration
-- [Hooks and filters](docs/developers/hooks-and-filters.md) *(for developers)*
 
-## License
+For server administrators:
+
+- [Self-hosting](docs/self-hosting.md): requirements, stored data, OpenSSL inside a PHP-FPM chroot
+
+For developers:
+
+- [Hooks and filters](docs/developers/hooks-and-filters.md): the public extension surface
+- [Changelog](CHANGELOG.md): what changed in each release
+
+## Licence
 
 GPL v2 or later. See [LICENSE](LICENSE).

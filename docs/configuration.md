@@ -1,6 +1,6 @@
 # Configuration
 
-Everything lives under **Settings → WP Mail DKIM**, which is also linked as **Settings** under the plugin on the Plugins screen. The page has two tabs: **Setup** for configuration and keys, and **Verify** for diagnostics. Only users with the `manage_options` capability can open it.
+Everything lives under **Settings → WP Mail DKIM Sign**, which is also linked as **Settings** under the plugin on the Plugins screen. The page has two tabs: **Setup** for configuration and keys, and **Verify** for diagnostics. Only users with the `manage_options` capability can open it.
 
 The settings are stored together in one `wp_options` row, `wpdkm_settings`, under the field names shown below.
 
@@ -45,9 +45,9 @@ Moving to a new selector is what lets the old record stay published during step 
 
 | Setting page label | Field | Default | What it does |
 |---|---|---|---|
-| Remove all plugin data (settings and key pair) on uninstall | `remove_on_uninstall` | Off | When ticked, deleting the plugin from the Plugins screen removes `wpdkm_settings`, `wpdkm_keypair` and the update-check cache |
+| Remove all plugin data (settings and key pair) on uninstall | `remove_on_uninstall` | Off | When ticked, deleting the plugin from the Plugins screen removes `wpdkm_settings`, `wpdkm_keypair`, the Verify tab results, the DNS zone cache and the update-check cache |
 
-Deactivating the plugin never removes data. With the box unticked, deleting and reinstalling the plugin keeps the same key, so the published DNS record stays valid.
+Deactivating the plugin removes only the Verify tab's saved results, never the settings or the key. With the box unticked, deleting and reinstalling the plugin keeps the same key, so the published DNS record stays valid.
 
 ## Verify tab
 
@@ -58,4 +58,4 @@ Deactivating the plugin never removes data. With the box unticked, deleting and 
 
 Results are kept for 30 minutes, per user, so you can leave the page and come back to them.
 
-The test email is sent even while signing is disabled. That shows the skip reason, `plugin disabled in settings`, which is a quick way to confirm that the rest of the setup is right.
+The test email is sent even while signing is disabled. That shows the skip reason, *Signing is turned off in the settings*, which is a quick way to confirm that the rest of the setup is right.

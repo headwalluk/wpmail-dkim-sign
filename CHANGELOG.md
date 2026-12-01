@@ -11,6 +11,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Minimum versions raised from PHP 8.0 and WordPress 6.0 to PHP 8.2 and WordPress 6.9.
+- The settings page is listed under **Settings** as **WP Mail DKIM Sign**, the plugin's full name. Its address is unchanged.
+- The reason a test message went out unsigned is now a translated sentence on the Verify tab, and the `WP_DEBUG` log line gives a short code instead. [How it works](docs/how-it-works.md#pre-flight-checks) lists both.
+- The doubled-zone and missing-`_domainkey` explanations from **Check DNS record**, and the **Copied** and **Copy failed** button labels, can now be translated.
+- Activation saves the default settings, so they exist before the settings page is first opened. Must-use installs get them the first time an admin page loads.
+- Deactivation deletes the Verify tab's saved results. Settings and the key are kept.
+- With **Remove all plugin data** ticked, uninstalling also deletes the Verify tab results and the DNS zone cache.
+- A stored setting that isn't valid is replaced by its default when read, and logged, instead of being used as it is.
+- OpenSSL failures now log every message in OpenSSL's error queue, not just the oldest, which was often left over from an earlier, unrelated call.
+
+### Fixed
+
+- Saving the settings now drops the old `canonicalisation` field, as the 1.1.0 notes said it would. Introduced in 1.1.0.
+- If another plugin stopped a test email before it was built, the Verify tab could show the previous test's headers as this one's. Introduced in 1.0.0.
+- A test email that failed while its headers were being built was recorded on the Verify tab but not logged. Introduced in 1.0.0.
+- The checkbox markup on the Setup tab had its `checked` attribute escaped into `checked=&quot;checked&quot;`. Browsers still ticked the box. Introduced in 1.0.0.
 
 ## [1.1.1] - 2026-12-01
 

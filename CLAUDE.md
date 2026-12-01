@@ -26,14 +26,14 @@ the history was not rewritten.
 
 ## Testing
 
-There are no harnesses in `dev-notes/testing/` yet (see `dev-notes/03-snagging-list.md`).
-Until there are, exercise changes through WP-CLI against the dev site. Private methods are
-reached with `ReflectionMethod`:
+Harnesses in `dev-notes/testing/`, one per class or helper file: `test-signer.php`,
+`test-keypair.php`, `test-settings.php`, `test-verifier.php`, `test-functions-private.php`
+and `test-github-updater.php`. Each saves and restores the options it writes, in `finally`.
+The DNS cases make real lookups; none sends mail. Private methods are reached with
+`ReflectionMethod`.
 
 ```bash
-# Run the settings sanitiser without saving anything
-wp eval '$method = new ReflectionMethod( "WPMail_DKIM_Sign\\Settings", "sanitize_settings" );
-var_export( $method->invoke( null, array( "domain" => "example.com", "selector" => "website" ) ) );'
+wp eval-file wp-content/plugins/wpmail-dkim-sign/dev-notes/testing/test-signer.php
 ```
 
 - **Never mutate real `wp_options` rows** (`wpdkm_settings`, `wpdkm_keypair`) or run a
@@ -51,9 +51,9 @@ var_export( $method->invoke( null, array( "domain" => "example.com", "selector" 
 ### Entry Point & Initialization
 
 `wpmail-dkim-sign.php` defines the root-namespace `WPDKM_*` constants, requires every class
-file (no autoloader), then `wpdkm_run()` constructs `Plugin` into the `$wpdkm_plugin` global
-and calls `run()`. Sub-services reach the orchestrator through `get_plugin()` in
-`functions-private.php`, and the orchestrator creates each sub-service lazily on first access.
+file (no autoloader), registers the activation and deactivation hooks, then `wpdkm_run()`
+calls `Plugin::instance()->run()`. Services reach each other through `Plugin::instance()` and
+its lazy getters (`get_settings()`, `get_keypair()`, `get_signer()`, `get_verifier()`).
 
 The GitHub updater is constructed in the main file, on admin, cron and WP-CLI requests only,
 with `WPDKM_FILE`, `UPDATER_GITHUB_REPO`, `WPDKM_VERSION` and the `wpdkm_updater_enabled`
@@ -69,13 +69,16 @@ All hooks other than the updater's are registered in `Plugin::run()`.
   only for the duration of a test send and removed straight after, so it records the headers
   after signing
 - **`init`:** loads the text domain
-- **Admin only:** the settings menu, admin assets, and the `admin_post_*` handlers for the
-  `ACTION_*` constants
+- **`added_option` / `updated_option` / `deleted_option`:** `Settings::flush_cache()` and
+  `Keypair::flush_cache()`, so a write in the same request is read back
+- **Admin only:** `check_first_run()` on `admin_init`, the settings menu, admin assets, and the
+  `admin_post_*` handlers for the `ACTION_*` constants
 
 ### Signing Flow
 
-`Signer::sign()` checks it was given a `PHPMailer` instance, then runs four pre-flight checks,
-and skips signing, with a `WP_DEBUG` log line, if any fails:
+`Signer::sign()` checks it was given a `PHPMailer` instance, then runs four pre-flight checks.
+If any fails it skips signing, records a `SKIP_*` code (the Verify tab shows its translated
+message from `describe_skip()`), and logs the code under `WP_DEBUG`:
 
 1. Signing is enabled
 2. The stored private key loads
@@ -96,9 +99,9 @@ declares: any other name creates a dynamic property, which is deprecated from PH
 |------|---------|
 | `wpmail-dkim-sign.php` | Main plugin file: `WPDKM_*` defines, class loading, bootstrap, updater loading |
 | `constants.php` | Namespaced constants: option keys, defaults, action and nonce names, notices, transient prefixes, priorities |
-| `functions-private.php` | `get_plugin()` accessor and internal helpers, including the DNS zone lookup behind `wpdkm_dns_zone` |
-| `includes/class-plugin.php` | Orchestrator: hook registration and lazy sub-service accessors |
-| `includes/class-settings.php` | Settings page, form handlers, sanitisers, page data for the templates |
+| `functions-private.php` | Defaults, logging, redirect and capability helpers, skip-reason messages, and the DNS zone lookup behind `wpdkm_dns_zone` |
+| `includes/class-plugin.php` | Singleton orchestrator: hook registration, first-run defaults, lazy service getters |
+| `includes/class-settings.php` | Rules table, typed getters, settings page, form handlers, page data for the templates |
 | `includes/class-keypair.php` | RSA key generation, storage and loading, public key for the DNS record |
 | `includes/class-signer.php` | `phpmailer_init` signing and its pre-flight checks |
 | `includes/class-verifier.php` | Verify tab: test email with header capture, DNS check and misconfiguration probes |
@@ -108,14 +111,16 @@ declares: any other name creates a dynamic property, which is deprecated from PH
 
 ### Data Storage
 
-- **`wpdkm_settings`** (`OPT_SETTINGS`): one array holding `domain`, `selector`, `enabled`
-  and `remove_on_uninstall`. Settings are merged over computed defaults on read, so a key
-  removed from the code is ignored on existing sites and dropped on the next save
+- **`wpdkm_settings`** (`OPT_SETTINGS`): one array holding the `SETTING_*` fields `domain`,
+  `selector`, `enabled` and `remove_on_uninstall`. Each field is validated on read against the
+  rules table; a field no longer in the rules is ignored, and dropped on the next save. The
+  row is written on activation and by `check_first_run()`
 - **`wpdkm_keypair`** (`OPT_KEYPAIR`): the private key PEM and its metadata
 - **Transients:** test-email capture and DNS-check results (`TRANSIENT_*_PREFIX`, 30 minutes),
   the DNS zone lookup (24 hours), and the updater's release cache and failure back-off
 - **Uninstall deletes nothing by default.** Only with *Remove all data on uninstall* ticked
-  does `uninstall.php` delete both options and the updater cache. Deactivation never deletes data
+  does `uninstall.php` delete every `OPTION_PREFIX` option, the plugin's transients and the
+  updater cache. Deactivation deletes only the Verify tab transients
 
 ### Prefixes
 
@@ -150,7 +155,7 @@ These paths decide whether mail is signed, and whether the signature verifies:
 
 - `Signer::sign()`, its pre-flight checks and `apply_dkim_config()`
 - `Keypair` generation, storage and `load()`
-- `Settings::sanitize_domain()` and `sanitize_selector()`, which produce `d=` and `s=`
+- `Settings::validate_domain()` and `validate_selector()`, which produce `d=` and `s=`
 
 ### Where the Plugin Runs
 
@@ -164,6 +169,11 @@ These paths decide whether mail is signed, and whether the signature verifies:
   prefixing them, and list what they receive in a `@var` docblock
 - **Short translatable strings:** avoid words with two common senses ("Fixed by" came back
   from DeepL as "repaired by")
+- **One settings row, not one option per setting.** The skill's rules table is keyed by field
+  name inside `wpdkm_settings`, and the form saves through the `ACTION_SAVE` admin-post handler,
+  which rejects the whole save if the domain or selector is invalid, rather than through
+  `register_setting()`
+- **Keypair dates are formatted strings**, not Unix timestamps (see Public Contracts)
 
 ## Release
 

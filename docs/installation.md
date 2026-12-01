@@ -2,13 +2,15 @@
 
 This takes a single WordPress site from installing the plugin to a confirmed `dkim=pass` at a real receiving mailbox. Allow for DNS propagation time in step 5.
 
+The plugin needs WordPress 6.9 or later and PHP 8.2 or later, with the OpenSSL extension, which almost every PHP build has. If PHP-FPM runs in a chroot, OpenSSL needs a little extra setup inside it; see [Self-hosting](self-hosting.md).
+
 ## 1. Install and activate the plugin
 
 1. Download `wpmail-dkim-sign.zip` from the [latest release](https://github.com/headwalluk/wpmail-dkim-sign/releases/latest)
 2. In the WordPress admin, go to **Plugins → Add New → Upload Plugin**, choose the zip, then **Install Now** and **Activate**
-3. Open **Settings → WP Mail DKIM**, or click **Settings** under the plugin on the Plugins screen
+3. Open **Settings → WP Mail DKIM Sign**, or click **Settings** under the plugin on the Plugins screen
 
-Activation changes nothing. No key is generated and nothing is signed until you finish the steps below. Later releases arrive as normal WordPress plugin updates.
+Activation only saves the default settings. No key is generated and nothing is signed until you finish the steps below. Later releases arrive as normal WordPress plugin updates.
 
 ## 2. Check the signing domain and selector
 

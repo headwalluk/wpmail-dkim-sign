@@ -24,15 +24,15 @@ A skipped message is still sent, just unsigned. The plugin never blocks mail.
 
 ## Pre-flight checks
 
-Each check exists to avoid making things worse. When one fails, the reason is written to the PHP error log (only while `WP_DEBUG` is on) and shown on the Verify tab after a test send. These are the exact skip reasons:
+Each check exists to avoid making things worse. When one fails, the reason is shown on the Verify tab after a test send, and, while `WP_DEBUG` is on, written to the PHP error log as a code, in a line starting `wpmail-dkim-sign: skipped signing:`. The checks run in this order:
 
-| Skip reason | Why the plugin steps aside |
-|---|---|
-| `plugin disabled in settings` | The **Signing** box on the Setup tab is unticked. This is the default after installation |
-| `no usable key stored` | No key pair has been generated, or the stored key no longer parses |
-| `PHPMailer DKIM_domain already set — another plugin is signing` | Another plugin or an SMTP plugin has configured DKIM first. Two signers would conflict, so the first one wins |
-| `From: domain <from> does not match configured d=<domain>` | Signing with a `d=` that doesn't match the `From:` domain fails DMARC alignment, which is worse than not signing |
-| `could not parse From: domain` | The message has no usable `From:` address |
+| Code in the log | Reason on the Verify tab | Why the plugin steps aside |
+|---|---|---|
+| `disabled` | *Signing is turned off in the settings.* | The **Signing** box on the Setup tab is unticked. This is the default after installation |
+| `no-key` | *No usable key pair is stored.* | No key pair has been generated, or the stored key no longer parses |
+| `already-signed` | *Another plugin had already set up DKIM signing for this message.* | Another plugin or an SMTP plugin has configured DKIM first. Two signers would conflict, so the first one wins |
+| `from-unparseable` | *The From: address has no domain.* | The message has no usable `From:` address |
+| `from-mismatch` | *The From: domain … does not match the signing domain ….* | Signing with a `d=` that doesn't match the `From:` domain fails DMARC alignment, which is worse than not signing |
 
 The `From:` comparison is exact and case-insensitive. `example.com` does not match `mail.example.com`, in either direction.
 

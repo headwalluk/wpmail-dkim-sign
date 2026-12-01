@@ -50,21 +50,21 @@ Verify tab result: **No local key**. There is no key on the site to compare agai
 
 **Send test email** shows *No DKIM-Signature in the prepared message* along with a **Pre-flight skip reason**. The reasons are listed in [How it works](how-it-works.md#pre-flight-checks). The common ones:
 
-### `plugin disabled in settings`
+### Signing is turned off in the settings
 
 Tick **Enabled — sign outbound mail with DKIM** on the Setup tab and save. Only do that once **Check DNS record** reports **Match**.
 
-### `no usable key stored`
+### No usable key pair is stored
 
 No key pair has been generated, or the stored key can't be read. Generate one on the Setup tab. If generation fails, see [key generation fails](#key-generation-fails).
 
-### `From: domain othercompany.com does not match configured d=example.com`
+### The From: domain othercompany.com does not match the signing domain example.com
 
 The message's `From:` address is at a different domain from the signing domain. The plugin won't sign it, because a `d=` that doesn't match the `From:` domain fails DMARC alignment, which is worse than an unsigned message. The comparison is exact, so `mail.example.com` and `example.com` don't match.
 
 Either set the signing domain to the domain the site actually sends from, or change the `From:` address in whatever is sending the mail (WordPress's settings, an SMTP plugin, a contact form plugin) to use the signing domain. The plugin signs for one domain only.
 
-### `PHPMailer DKIM_domain already set — another plugin is signing`
+### Another plugin had already set up DKIM signing for this message
 
 Another plugin, often an SMTP plugin, has already set up DKIM signing, and this plugin steps aside. Turn off DKIM in one of them.
 
@@ -100,7 +100,7 @@ This plugin only signs when the two match exactly, so a mismatch means the passi
 
 ### Key generation fails
 
-Clicking **Generate key pair** shows *Key generation failed*. The plugin logs the OpenSSL error to the PHP error log, whatever the `WP_DEBUG` setting, in lines starting `wpmail-dkim-sign:`.
+Clicking **Generate key pair** shows *Key generation failed*. The plugin logs the OpenSSL error to the PHP error log, whatever the `WP_DEBUG` setting, in lines starting `wpmail-dkim-sign [error]:`.
 
 - **OpenSSL can't find its configuration inside a PHP-FPM chroot.** This is the most common cause on managed hosting. See [Self-hosting](self-hosting.md#chroot-openssl-configuration)
 - **The PHP `openssl` extension isn't loaded.** Check with `php -m | grep openssl`, and enable it in your PHP configuration
