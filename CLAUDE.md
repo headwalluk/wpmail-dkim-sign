@@ -17,8 +17,8 @@ before the message leaves the site for the upstream MTA. Single signing domain, 
 
 - **Namespace:** `WPMail_DKIM_Sign` · **Text domain:** `wpmail-dkim-sign` · **Prefixes:**
   `WPDKM_` / `wpdkm_` (see **Prefixes**)
-- **PHP / WordPress floor:** 8.0 / 6.0 for 1.1.x. The updater that passes the floor in its
-  offers first ships in 1.1.1, so the raise to the skill's default waits for the release after it
+- **PHP / WordPress floor:** 8.2 / 6.9, the skill's default, from 1.2.0. Releases up to
+  1.1.1 were 8.0 / 6.0; 1.1.1 is the first whose updater passes the floor in its offers
 - **No build system:** no npm, no Composer, no bundler. Assets are plain CSS/JS
 
 Commits before `chore: untrack dev-notes` still contain client material from `dev-notes/`;

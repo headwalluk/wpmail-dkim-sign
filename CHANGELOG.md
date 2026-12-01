@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+**Requires PHP 8.2 and WordPress 6.9.** Sites below either are not offered this update. 1.1.0 and earlier don't check minimum versions before offering an update, so a site still on one of them should update to 1.1.1 first.
+
+### Changed
+
+- Minimum versions raised from PHP 8.0 and WordPress 6.0 to PHP 8.2 and WordPress 6.9.
+
 ## [1.1.1] - 2026-12-01
 
 ### Changed
