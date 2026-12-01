@@ -30,6 +30,18 @@ class Signer {
 	private ?array $last_skip = null;
 
 	/**
+	 * The DKIM properties the last signing set, and the values they replaced.
+	 *
+	 * WordPress reuses one PHPMailer for every wp_mail() call in a request and doesn't
+	 * clear DKIM properties, so they are put back before the next message.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @var array{applied: array<string, mixed>, previous: array<string, mixed>}|null
+	 */
+	private ?array $own_config = null;
+
+	/**
 	 * Get the SKIP_* code from the last sign() call, or null if it signed its message.
 	 *
 	 * @since 1.2.0
@@ -68,6 +80,7 @@ class Signer {
 		if ( ! ( $phpmailer instanceof PHPMailer ) ) {
 			$skip = $this->make_skip( SKIP_NOT_PHPMAILER );
 		} else {
+			$this->remove_own_config( $phpmailer );
 			$skip = $this->check_preflight( $phpmailer );
 		}
 
@@ -176,12 +189,56 @@ class Signer {
 	private function apply_dkim_config( PHPMailer $phpmailer ): void {
 		$plugin   = Plugin::instance();
 		$settings = $plugin->get_settings();
+		$applied  = array(
+			'DKIM_domain'           => $settings->get_string( SETTING_DOMAIN ),
+			'DKIM_selector'         => $settings->get_string( SETTING_SELECTOR ),
+			'DKIM_private_string'   => (string) $plugin->get_keypair()->get_private_pem(),
+			'DKIM_identity'         => '',
+			'DKIM_passphrase'       => '',
+			'DKIM_copyHeaderFields' => false,
+		);
+		$previous = array();
 
-		$phpmailer->DKIM_domain           = $settings->get_string( SETTING_DOMAIN );
-		$phpmailer->DKIM_selector         = $settings->get_string( SETTING_SELECTOR );
-		$phpmailer->DKIM_private_string   = (string) $plugin->get_keypair()->get_private_pem();
-		$phpmailer->DKIM_identity         = '';
-		$phpmailer->DKIM_passphrase       = '';
-		$phpmailer->DKIM_copyHeaderFields = false;
+		foreach ( $applied as $property => $value ) {
+			$previous[ $property ] = $phpmailer->$property;
+			$phpmailer->$property  = $value;
+		}
+
+		$this->own_config = array(
+			'applied'  => $applied,
+			'previous' => $previous,
+		);
+	}
+
+	/**
+	 * Put back the DKIM properties the last signing replaced, if they still hold our values.
+	 *
+	 * Values another integration has set since are left alone.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param PHPMailer $phpmailer PHPMailer instance.
+	 *
+	 * @return void
+	 */
+	private function remove_own_config( PHPMailer $phpmailer ): void {
+		if ( ! is_null( $this->own_config ) ) {
+			$is_ours = true;
+
+			foreach ( $this->own_config['applied'] as $property => $value ) {
+				if ( $phpmailer->$property !== $value ) {
+					$is_ours = false;
+					break;
+				}
+			}
+
+			if ( $is_ours ) {
+				foreach ( $this->own_config['previous'] as $property => $value ) {
+					$phpmailer->$property = $value;
+				}
+			}
+
+			$this->own_config = null;
+		}
 	}
 }

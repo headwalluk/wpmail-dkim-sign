@@ -6,6 +6,7 @@
 |---|---|---|
 | WordPress | 6.9 | |
 | PHP | 8.2 | |
+| Single-site WordPress | | Multisite networks are not supported. The plugin is not tested on them, and caching, uninstall and deactivation act on one site only |
 | `ext-openssl` | | Generates the key pair and reads it back. Enabled in almost every PHP build |
 | Outbound DNS | | **Check DNS record**, the setup progress check, the daily re-check and zone detection use PHP's `dns_get_record()`, through the server's resolver |
 | Outbound HTTPS to `api.github.com` and `raw.githubusercontent.com` | Optional | Used by the bundled updater, which sends the user agent `WordPress`, so GitHub sees only the server's IP address. Turn it off with the [`wpdkm_updater_enabled`](developers/hooks-and-filters.md#wpdkm_updater_enabled) filter where outbound HTTPS isn't allowed |

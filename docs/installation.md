@@ -2,7 +2,7 @@
 
 This takes a single WordPress site from installing the plugin to a confirmed `dkim=pass` at a real receiving mailbox. Allow for DNS propagation time in step 5.
 
-The plugin needs WordPress 6.9 or later and PHP 8.2 or later, with the OpenSSL extension, which almost every PHP build has. If PHP-FPM runs in a chroot, OpenSSL needs a little extra setup inside it; see [Self-hosting](self-hosting.md).
+The plugin needs WordPress 6.9 or later and PHP 8.2 or later, with the OpenSSL extension, which almost every PHP build has. It is for single-site WordPress; multisite networks are not supported. If PHP-FPM runs in a chroot, OpenSSL needs a little extra setup inside it; see [Self-hosting](self-hosting.md).
 
 ## 1. Install and activate the plugin
 

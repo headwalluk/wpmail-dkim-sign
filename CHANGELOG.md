@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- When a request sent more than one email, the DKIM settings from the first stayed on WordPress's shared mailer. A later message from a different domain went out with a signature for the first domain, which fails DMARC alignment, and turning signing off didn't take effect until the next request. Each message is now signed, or left unsigned, on its own. Introduced in 1.0.0. Found by code analysis.
 - Saving the settings now drops the old `canonicalisation` field, as the 1.1.0 notes said it would. Introduced in 1.1.0.
 - If another plugin stopped a test email before it was built, the Verify tab could show the previous test's headers as this one's. Introduced in 1.0.0.
 - A test email that failed while its headers were being built was recorded on the Verify tab but not logged. Introduced in 1.0.0.

@@ -189,7 +189,9 @@ These paths decide whether mail is signed, and whether the signature verifies:
 
 - **Request context.** `Signer::sign()` runs under cron, REST, AJAX, WP-CLI and front-end
   requests, where there may be no current user or admin screen. Check for what the code needs
-- **Multisite is untested.** Settings and the key are per-site options
+- **Multisite is not supported** (decision D17). There is no multisite test environment, so
+  nothing is built or claimed for it: no `switch_blog` handling, no network-wide uninstall or
+  deactivation. Don't add partial multisite code; support comes as a tested project or not at all
 
 ## Conventions specific to this plugin
 
