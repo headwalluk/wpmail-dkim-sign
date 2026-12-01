@@ -1,8 +1,5 @@
 /*
- * WP Mail DKIM Sign — admin JS
- *
- * - Hash-based tab navigation for the settings page.
- * - JS confirm() on buttons carrying a data-wpdkm-confirm attribute.
+ * WP Mail DKIM Sign: settings page tabs, confirm prompts and copy buttons.
  */
 
 (function () {
@@ -14,101 +11,133 @@
 		initCopyButtons();
 	});
 
+	/**
+	 * Show the panel named by the URL hash, defaulting to the first tab.
+	 */
 	function initTabs() {
 		var tabs = document.querySelectorAll('.wpdkm-settings .nav-tab');
 		var panels = document.querySelectorAll('.wpdkm-settings .tab-panel');
 
-		if (tabs.length === 0 || panels.length === 0) {
-			return;
-		}
-
-		function activate(name) {
-			tabs.forEach(function (t) {
-				t.classList.toggle('nav-tab-active', t.dataset.tab === name);
-			});
-			panels.forEach(function (p) {
-				p.style.display = (p.id === name + '-panel') ? '' : 'none';
-			});
-		}
-
-		var initial = window.location.hash.replace(/^#/, '') || tabs[0].dataset.tab;
-		activate(initial);
-
-		tabs.forEach(function (tab) {
-			tab.addEventListener('click', function (e) {
-				e.preventDefault();
-				var name = tab.dataset.tab;
-				window.location.hash = name;
-				activate(name);
-			});
-		});
-
-		window.addEventListener('hashchange', function () {
-			var name = window.location.hash.replace(/^#/, '') || tabs[0].dataset.tab;
-			activate(name);
-		});
-	}
-
-	function initConfirms() {
-		var buttons = document.querySelectorAll('[data-wpdkm-confirm]');
-		buttons.forEach(function (btn) {
-			btn.addEventListener('click', function (e) {
-				var message = btn.dataset.wpdkmConfirm;
-				if (!window.confirm(message)) {
-					e.preventDefault();
+		if (tabs.length > 0 && panels.length > 0) {
+			var activate = function (tabName) {
+				for (var tab of tabs) {
+					tab.classList.toggle('nav-tab-active', tab.dataset.tab === tabName);
 				}
-			});
-		});
-	}
-
-	function initCopyButtons() {
-		var buttons = document.querySelectorAll('.wpdkm-copy-button');
-		buttons.forEach(function (btn) {
-			btn.addEventListener('click', function () {
-				var selector = btn.dataset.wpdkmCopyTarget;
-				if (!selector) {
-					return;
+				for (var panel of panels) {
+					panel.hidden = panel.id !== tabName + '-panel';
 				}
-				var target = document.querySelector(selector);
-				if (!target) {
-					return;
-				}
-				copyText(target.value)
-					.then(function () { flashButton(btn, 'Copied'); })
-					.catch(function () { flashButton(btn, 'Copy failed'); });
-			});
-		});
-	}
+			};
 
-	function copyText(text) {
-		if (navigator.clipboard && navigator.clipboard.writeText) {
-			return navigator.clipboard.writeText(text);
-		}
-		return new Promise(function (resolve, reject) {
-			try {
-				var ta = document.createElement('textarea');
-				ta.value = text;
-				ta.setAttribute('readonly', '');
-				ta.style.position = 'absolute';
-				ta.style.left = '-9999px';
-				document.body.appendChild(ta);
-				ta.select();
-				var ok = document.execCommand('copy');
-				document.body.removeChild(ta);
-				if (ok) { resolve(); } else { reject(new Error('execCommand failed')); }
-			} catch (err) {
-				reject(err);
+			var activateFromHash = function () {
+				activate(window.location.hash.replace(/^#/, '') || tabs[0].dataset.tab);
+			};
+
+			for (var tab of tabs) {
+				tab.addEventListener('click', function (event) {
+					event.preventDefault();
+					window.location.hash = event.currentTarget.dataset.tab;
+					activateFromHash();
+				});
 			}
-		});
+
+			window.addEventListener('hashchange', activateFromHash);
+			activateFromHash();
+		}
 	}
 
-	function flashButton(btn, label) {
-		var original = btn.textContent;
-		btn.textContent = label;
-		btn.disabled = true;
+	/**
+	 * Ask for confirmation before submitting a button that carries data-wpdkm-confirm.
+	 */
+	function initConfirms() {
+		for (var button of document.querySelectorAll('[data-wpdkm-confirm]')) {
+			button.addEventListener('click', function (event) {
+				if (!window.confirm(event.currentTarget.dataset.wpdkmConfirm)) {
+					event.preventDefault();
+				}
+			});
+		}
+	}
+
+	/**
+	 * Copy the value of each copy button's target field to the clipboard.
+	 */
+	function initCopyButtons() {
+		var wrapper = document.querySelector('.wpdkm-settings');
+
+		for (var button of document.querySelectorAll('.wpdkm-copy-button')) {
+			var target = document.querySelector(button.dataset.wpdkmCopyTarget || '');
+
+			if (!wrapper || !target) {
+				continue;
+			}
+
+			button.addEventListener('click', handleCopyClick.bind(null, button, target, wrapper.dataset));
+		}
+	}
+
+	/**
+	 * Copy one target's value and flash the result on its button.
+	 *
+	 * @param {HTMLButtonElement} button Copy button.
+	 * @param {HTMLTextAreaElement} target Field holding the text.
+	 * @param {DOMStringMap} labels Translated labels from the page wrapper.
+	 */
+	function handleCopyClick(button, target, labels) {
+		copyText(target.value)
+			.then(function () {
+				flashButton(button, labels.wpdkmCopiedLabel);
+			})
+			.catch(function () {
+				target.select();
+				flashButton(button, labels.wpdkmCopyFailedLabel);
+			});
+	}
+
+	/**
+	 * Copy text with the Clipboard API, falling back to execCommand on insecure origins.
+	 *
+	 * @param {string} text Text to copy.
+	 * @return {Promise<void>}
+	 */
+	function copyText(text) {
+		var result;
+
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			result = navigator.clipboard.writeText(text);
+		} else {
+			result = new Promise(function (resolve, reject) {
+				var scratch = document.createElement('textarea');
+				scratch.value = text;
+				scratch.setAttribute('readonly', '');
+				scratch.className = 'wpdkm-offscreen';
+				document.body.appendChild(scratch);
+				scratch.select();
+				var isCopied = document.execCommand('copy');
+				document.body.removeChild(scratch);
+				if (isCopied) {
+					resolve();
+				} else {
+					reject(new Error('execCommand copy failed'));
+				}
+			});
+		}
+
+		return result;
+	}
+
+	/**
+	 * Show a label on a button for a moment, then restore it.
+	 *
+	 * @param {HTMLButtonElement} button Button.
+	 * @param {string} label Temporary label.
+	 */
+	function flashButton(button, label) {
+		var originalLabel = button.textContent;
+		button.textContent = label;
+		button.disabled = true;
 		setTimeout(function () {
-			btn.textContent = original;
-			btn.disabled = false;
+			button.textContent = originalLabel;
+			button.disabled = false;
 		}, 1500);
 	}
 })();

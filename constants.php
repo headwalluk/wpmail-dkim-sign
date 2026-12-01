@@ -2,15 +2,8 @@
 /**
  * Plugin-wide constants.
  *
- * All magic strings and numbers used by the plugin live here. Defaults
- * are prefixed DEF_, option-row keys OPT_, capabilities CAP_,
- * admin-post action names ACTION_, nonce names NONCE_.
- *
- * Note: anything that depends on the OpenSSL extension (the key
- * type — OPENSSL_KEYTYPE_RSA) is referenced inline inside the
- * function that uses it (Keypair::generate), rather than as a
- * constant here, so that constants.php remains safe to load even
- * if ext-openssl is absent at bootstrap.
+ * Key constants' values are stored data and never change. OPENSSL_KEYTYPE_RSA is
+ * used inline in Keypair::generate(), so this file loads without ext-openssl.
  *
  * @package WPMail_DKIM_Sign
  */
@@ -19,11 +12,12 @@ namespace WPMail_DKIM_Sign;
 
 defined( 'ABSPATH' ) || die();
 
-/* ---------- Versioning + filesystem ---------- */
+/* ---------- Identity ---------- */
 
-// Plugin version and filesystem pointers live in the entry-point file as root-namespace
-// WPDKM_* defines (see wpmail-dkim-sign.php), so uninstall.php and any other code that
-// runs outside this namespace can reach them without bootstrapping the namespace.
+/**
+ * Plugin name, passed into UI strings as a placeholder so it is never translated.
+ */
+const PLUGIN_NAME = 'WP Mail DKIM Sign';
 
 /* ---------- Capabilities ---------- */
 
@@ -33,6 +27,9 @@ const CAP_MANAGE = 'manage_options';
 
 const KEY_BITS = 2048;
 
+// Longest single string in a TXT record (RFC 1035).
+const TXT_CHUNK_LENGTH = 255;
+
 /* ---------- Formatting ---------- */
 
 const DATE_FORMAT = 'Y-m-d H:i:s T';
@@ -41,18 +38,34 @@ const DATE_FORMAT = 'Y-m-d H:i:s T';
 
 const MENU_SLUG = 'wpmail-dkim-sign';
 
+const TAB_SETUP  = 'setup';
+const TAB_VERIFY = 'verify';
+
 /* ---------- wp_options row keys ---------- */
 
-const OPT_SETTINGS = 'wpdkm_settings';
-const OPT_KEYPAIR  = 'wpdkm_keypair';
+const OPTION_PREFIX = 'wpdkm_';
+const OPT_SETTINGS  = 'wpdkm_settings';
+const OPT_KEYPAIR   = 'wpdkm_keypair';
 
-/* ---------- Settings field defaults ---------- */
+/* ---------- Field names inside the wpdkm_settings row ---------- */
 
-const DEF_SELECTOR = 'website';
-const DEF_ENABLED  = false;
+const SETTING_DOMAIN              = 'domain';
+const SETTING_SELECTOR            = 'selector';
+const SETTING_ENABLED             = 'enabled';
+const SETTING_REMOVE_ON_UNINSTALL = 'remove_on_uninstall';
+
+/* ---------- Settings defaults ---------- */
+
+const DEF_SELECTOR            = 'website';
+const DEF_ENABLED             = false;
+const DEF_REMOVE_ON_UNINSTALL = false;
 
 // PHPMailer hardcodes c=relaxed/simple in DKIM_Add(); display only, not passed to PHPMailer.
 const PHPMAILER_CANONICALISATION = 'relaxed/simple';
+
+/* ---------- Test email ---------- */
+
+const TEST_SENDER_LOCAL_PART = 'wpdkm-test';
 
 /* ---------- admin-post.php action names ---------- */
 
@@ -86,11 +99,36 @@ const NOTICE_TEST_FAILED            = 'test-failed';
 const NOTICE_TEST_INVALID_RECIPIENT = 'test-invalid-recipient';
 const NOTICE_DNS_CHECKED            = 'dns-checked';
 
+/* ---------- Signing skip reasons ---------- */
+
+const SKIP_NOT_PHPMAILER     = 'not-phpmailer';
+const SKIP_DISABLED          = 'disabled';
+const SKIP_NO_KEY            = 'no-key';
+const SKIP_ALREADY_SIGNED    = 'already-signed';
+const SKIP_FROM_UNPARSEABLE  = 'from-unparseable';
+const SKIP_FROM_MISMATCH     = 'from-mismatch';
+const SKIP_HOOK_DID_NOT_FIRE = 'hook-did-not-fire';
+
+/* ---------- DNS check statuses ---------- */
+
+const DNS_MATCH                   = 'match';
+const DNS_MISMATCH                = 'mismatch';
+const DNS_NXDOMAIN                = 'nxdomain';
+const DNS_PARSE_ERROR             = 'parse_error';
+const DNS_NO_LOCAL_KEY            = 'no_local_key';
+const DNS_DOUBLED_ZONE            = 'doubled_zone';
+const DNS_MISSING_DOMAINKEY_LABEL = 'missing_domainkey_label';
+
 /* ---------- Transient key prefixes + TTLs ---------- */
 
 const TRANSIENT_CAPTURE_PREFIX   = 'wpdkm_capture_';
 const TRANSIENT_DNS_CHECK_PREFIX = 'wpdkm_dns_check_';
+const TRANSIENT_ZONE_PREFIX      = 'wpdkm_zone_';
 const VERIFY_RESULT_TTL          = 30 * MINUTE_IN_SECONDS;
+const ZONE_CACHE_TTL             = DAY_IN_SECONDS;
+
+// Stored in the zone cache in place of null, which get_transient() can't tell from a miss.
+const ZONE_CACHE_NOT_FOUND = '__null__';
 
 /* ---------- Hook priorities ---------- */
 

@@ -1,12 +1,11 @@
 <?php
 /**
- * Verify-tab: Send Test Email partial.
+ * Verify tab: Send test email partial.
  *
- * Renders the recipient input + Send button, plus (when a recent
- * capture exists in the transient) the captured headers and a
- * diagnostic verdict on whether a DKIM-Signature was attached.
+ * The Send test email form and, after a send, the captured headers and whether
+ * they carry a DKIM-Signature.
  *
- * Body wrapped in an immediately-invoked closure to scope locals.
+ * @var array<string, mixed> $data Page data from Settings::build_page_data().
  *
  * @package WPMail_DKIM_Sign
  */
@@ -35,7 +34,7 @@ defined( 'ABSPATH' ) || die();
 	printf( '<table class="form-table" role="presentation"><tbody>' );
 	printf(
 		'<tr><th scope="row"><label for="wpdkm-recipient">%s</label></th><td>',
-		esc_html__( 'Recipient', 'wpmail-dkim-sign' )
+		esc_html_x( 'Recipient', 'email recipient address', 'wpmail-dkim-sign' )
 	);
 	printf(
 		'<input type="email" id="wpdkm-recipient" name="wpdkm_recipient" class="regular-text" value="%s" required />',
@@ -54,28 +53,26 @@ defined( 'ABSPATH' ) || die();
 	);
 	printf( '</form>' );
 
-	if ( is_null( $result ) ) {
-		// No recent test — result panel hidden.
-	} else {
+	if ( ! is_null( $result ) ) {
 		printf( '<div class="wpdkm-result-panel">' );
 		printf( '<h3>%s</h3>', esc_html__( 'Last test result', 'wpmail-dkim-sign' ) );
 
 		printf( '<ul class="wpdkm-result-meta">' );
 		printf(
 			'<li><strong>%s:</strong> %s</li>',
-			esc_html__( 'Sent at', 'wpmail-dkim-sign' ),
+			esc_html_x( 'Sent at', 'time the test email was sent', 'wpmail-dkim-sign' ),
 			esc_html( (string) ( $result['sent_at'] ?? '' ) )
 		);
 		printf(
 			'<li><strong>%s:</strong> %s</li>',
-			esc_html__( 'Recipient', 'wpmail-dkim-sign' ),
+			esc_html_x( 'Recipient', 'email recipient address', 'wpmail-dkim-sign' ),
 			esc_html( (string) ( $result['recipient'] ?? '' ) )
 		);
 		printf(
 			'<li><strong>%s:</strong> %s</li>',
 			esc_html__( 'wp_mail() returned', 'wpmail-dkim-sign' ),
 			! empty( $result['wp_mail_returned'] )
-				? esc_html__( 'true', 'wpmail-dkim-sign' )
+				? esc_html_x( 'true', 'return value of wp_mail()', 'wpmail-dkim-sign' )
 				: esc_html__( 'false (delivery failed at the SMTP layer; headers captured before send)', 'wpmail-dkim-sign' )
 		);
 		printf( '</ul>' );
@@ -93,8 +90,8 @@ defined( 'ABSPATH' ) || die();
 				esc_html__( 'No DKIM-Signature in the prepared message.', 'wpmail-dkim-sign' ),
 				! empty( $result['skip_reason'] )
 					? sprintf(
-						/* translators: %s: skip reason from Signer. */
-						esc_html__( 'Pre-flight skip reason: %s.', 'wpmail-dkim-sign' ),
+						/* translators: %s: sentence explaining why the message was not signed. */
+						esc_html__( 'Pre-flight skip reason: %s', 'wpmail-dkim-sign' ),
 						esc_html( (string) $result['skip_reason'] )
 					)
 					: esc_html__( 'No pre-flight skip reason was recorded; this is unexpected.', 'wpmail-dkim-sign' )
@@ -105,8 +102,6 @@ defined( 'ABSPATH' ) || die();
 			printf( '<details class="wpdkm-details"><summary>%s</summary>', esc_html__( 'Full captured headers', 'wpmail-dkim-sign' ) );
 			printf( '<pre class="wpdkm-headers">%s</pre>', esc_html( (string) $result['headers'] ) );
 			printf( '</details>' );
-		} else {
-			// No headers captured — already covered by the verdict above.
 		}
 
 		printf( '</div>' );

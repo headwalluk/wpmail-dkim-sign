@@ -1,9 +1,6 @@
 <?php
 /**
- * Settings sub-service.
- *
- * Owns the admin settings page, the configuration options row, and
- * form-submission handlers (save, generate / regenerate / delete key).
+ * Settings service.
  *
  * @package WPMail_DKIM_Sign
  */
@@ -13,30 +10,269 @@ namespace WPMail_DKIM_Sign;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Settings
- *
- * Settings persistence + the admin UI shell. Templates live under
- * admin-templates/ and are loaded via render_page().
+ * Typed, validated reads of the wpdkm_settings row, the settings page and its form handlers.
  *
  * @since 1.0.0
  */
 class Settings {
 
 	/**
-	 * Request-scoped cache of the loaded + defaults-merged settings.
+	 * Validated settings for this request, or null until first read.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @var array<string, mixed>|null
 	 */
-	private static ?array $cache = null;
+	private ?array $cache = null;
 
 	/**
-	 * Register the admin settings menu entry.
+	 * Validation rules, built on first use.
 	 *
-	 * Lives under Settings → WP Mail DKIM. Sub-menu placement keeps
-	 * the top-level menu uncluttered — this is a configure-once
-	 * plugin.
+	 * @since 1.2.0
+	 *
+	 * @var array<string, array{validate: callable}>|null
+	 */
+	private ?array $rules = null;
+
+	/**
+	 * Messages already logged this request.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @var array<string, true>
+	 */
+	private array $logged_errors = array();
+
+	/**
+	 * Get a string setting.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $key A SETTING_* field name.
+	 *
+	 * @return string
+	 *
+	 * @throws \LogicException When $key is not a string setting.
+	 */
+	public function get_string( string $key ): string {
+		$value = $this->get_value( $key );
+
+		if ( ! is_string( $value ) ) {
+			throw new \LogicException( sprintf( '%s: %s is not a string setting.', esc_html( PLUGIN_NAME ), esc_html( $key ) ) );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Get a boolean setting.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $key A SETTING_* field name.
+	 *
+	 * @return bool
+	 *
+	 * @throws \LogicException When $key is not a boolean setting.
+	 */
+	public function get_bool( string $key ): bool {
+		$value = $this->get_value( $key );
+
+		if ( ! is_bool( $value ) ) {
+			throw new \LogicException( sprintf( '%s: %s is not a boolean setting.', esc_html( PLUGIN_NAME ), esc_html( $key ) ) );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Drop the loaded settings when the settings row is added, updated or deleted.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param mixed $option_name Name of the option that changed.
+	 *
+	 * @return void
+	 */
+	public function flush_cache( mixed $option_name ): void {
+		if ( OPT_SETTINGS === $option_name ) {
+			$this->cache = null;
+		}
+	}
+
+	/**
+	 * Get one validated setting, loading them all on first use.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $key A SETTING_* field name.
+	 *
+	 * @return mixed
+	 *
+	 * @throws \LogicException When $key is not a setting.
+	 */
+	private function get_value( string $key ): mixed {
+		$values = $this->load();
+
+		if ( ! array_key_exists( $key, $values ) ) {
+			throw new \LogicException( sprintf( '%s: %s is not a setting.', esc_html( PLUGIN_NAME ), esc_html( $key ) ) );
+		}
+
+		return $values[ $key ];
+	}
+
+	/**
+	 * Read and validate every setting, logging each stored value that fails validation.
+	 *
+	 * A missing field or blank text takes the default silently; an invalid stored
+	 * value takes the default and is logged. Fields no longer in the rules are ignored.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function load(): array {
+		if ( is_null( $this->cache ) ) {
+			$defaults = get_default_settings();
+			$stored   = get_option( OPT_SETTINGS, array() );
+			$values   = array();
+
+			if ( ! is_array( $stored ) ) {
+				$this->log_error_once( sprintf( '%s is not an array; using the defaults.', OPT_SETTINGS ) );
+				$stored = array();
+			}
+
+			foreach ( $this->get_rules() as $key => $rule ) {
+				$value = $defaults[ $key ];
+
+				if ( ! array_key_exists( $key, $stored ) || '' === $stored[ $key ] ) {
+					// Missing or blank: the default applies.
+				} else {
+					$validated = ( $rule['validate'] )( $stored[ $key ] );
+
+					if ( is_null( $validated ) ) {
+						$this->log_error_once(
+							sprintf(
+								'%s[%s]: stored value %s is not valid; using the default %s.',
+								OPT_SETTINGS,
+								$key,
+								wp_json_encode( $stored[ $key ] ),
+								wp_json_encode( $value )
+							)
+						);
+					} else {
+						$value = $validated;
+					}
+				}
+
+				$values[ $key ] = $value;
+			}
+
+			$this->cache = $values;
+		}
+
+		return $this->cache;
+	}
+
+	/**
+	 * Get the validator for every setting, keyed by field name.
+	 *
+	 * Each validator returns the cleaned value, or null when the value is not valid.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return array<string, array{validate: callable}>
+	 */
+	private function get_rules(): array {
+		if ( is_null( $this->rules ) ) {
+			$this->rules = array(
+				SETTING_DOMAIN              => array( 'validate' => fn( mixed $value ): ?string => $this->validate_domain( $value ) ),
+				SETTING_SELECTOR            => array( 'validate' => fn( mixed $value ): ?string => $this->validate_selector( $value ) ),
+				SETTING_ENABLED             => array( 'validate' => fn( mixed $value ): ?bool => $this->validate_boolean( $value ) ),
+				SETTING_REMOVE_ON_UNINSTALL => array( 'validate' => fn( mixed $value ): ?bool => $this->validate_boolean( $value ) ),
+			);
+		}
+
+		return $this->rules;
+	}
+
+	/**
+	 * Validate a signing domain, lowercased with any leading "www." removed.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $value Raw value.
+	 *
+	 * @return string|null
+	 */
+	private function validate_domain( mixed $value ): ?string {
+		$result = null;
+
+		if ( is_string( $value ) ) {
+			$candidate = (string) preg_replace( '/^www\./', '', strtolower( trim( $value ) ) );
+
+			if ( false !== filter_var( $candidate, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME ) ) {
+				$result = $candidate;
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Validate a selector as a lowercased DNS label (RFC 1035: 1 to 63 characters).
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $value Raw value.
+	 *
+	 * @return string|null
+	 */
+	private function validate_selector( mixed $value ): ?string {
+		$result = null;
+
+		if ( is_string( $value ) ) {
+			$candidate = strtolower( trim( $value ) );
+
+			if ( 1 === preg_match( '/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/', $candidate ) ) {
+				$result = $candidate;
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Validate a boolean, accepting '1', 'yes', 'on' and the like.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param mixed $value Raw value.
+	 *
+	 * @return bool|null
+	 */
+	private function validate_boolean( mixed $value ): ?bool {
+		return is_bool( $value ) ? $value : filter_var( $value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
+	}
+
+	/**
+	 * Log a message the first time it occurs in this request.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $message Message.
+	 *
+	 * @return void
+	 */
+	private function log_error_once( string $message ): void {
+		if ( ! array_key_exists( $message, $this->logged_errors ) ) {
+			$this->logged_errors[ $message ] = true;
+			log_error( 'Settings: ' . $message );
+		}
+	}
+
+	/**
+	 * Register the page under Settings.
 	 *
 	 * @since 1.0.0
 	 *
@@ -44,8 +280,8 @@ class Settings {
 	 */
 	public function register_menu(): void {
 		add_options_page(
-			__( 'WP Mail DKIM', 'wpmail-dkim-sign' ),
-			__( 'WP Mail DKIM', 'wpmail-dkim-sign' ),
+			PLUGIN_NAME,
+			PLUGIN_NAME,
 			CAP_MANAGE,
 			MENU_SLUG,
 			array( $this, 'render_page' )
@@ -68,15 +304,13 @@ class Settings {
 				esc_url( get_settings_url() ),
 				esc_html_x( 'Settings', 'plugin row action link', 'wpmail-dkim-sign' )
 			);
-		} else {
-			// Not an array from an earlier filter, or the user can't open the page.
 		}
 
 		return $links;
 	}
 
 	/**
-	 * Enqueue admin CSS and JS, only on our settings page.
+	 * Enqueue the admin CSS and JS on the settings page only.
 	 *
 	 * @since 1.0.0
 	 *
@@ -85,9 +319,7 @@ class Settings {
 	 * @return void
 	 */
 	public function enqueue_admin_assets( mixed $hook_suffix ): void {
-		if ( 'settings_page_' . MENU_SLUG !== $hook_suffix ) {
-			// Not our page — skip.
-		} else {
+		if ( 'settings_page_' . MENU_SLUG === $hook_suffix ) {
 			wp_enqueue_style(
 				'wpdkm-admin',
 				WPDKM_URL . 'assets/admin/admin.css',
@@ -108,10 +340,6 @@ class Settings {
 	/**
 	 * Render the settings page.
 	 *
-	 * Prepares a single $data array of escaped-on-output strings,
-	 * action / nonce names, and pre-loaded model values, then hands
-	 * off to the template under admin-templates/.
-	 *
 	 * @since 1.0.0
 	 *
 	 * @return void
@@ -119,14 +347,14 @@ class Settings {
 	public function render_page(): void {
 		if ( ! current_user_can( CAP_MANAGE ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'wpmail-dkim-sign' ) );
-		} else {
-			$data = $this->build_page_data();
-			require WPDKM_PATH . 'admin-templates/settings-page.php';
 		}
+
+		$data = $this->build_page_data();
+		require WPDKM_PATH . 'admin-templates/settings-page.php';
 	}
 
 	/**
-	 * Build the data array consumed by the settings page template.
+	 * Build the data array the settings page templates read.
 	 *
 	 * @since 1.0.0
 	 *
@@ -139,14 +367,23 @@ class Settings {
 			: '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		$settings = self::load();
-		$verifier = get_plugin()->get_verifier();
+		$plugin   = Plugin::instance();
+		$keypair  = $plugin->get_keypair();
+		$verifier = $plugin->get_verifier();
+		$domain   = $this->get_string( SETTING_DOMAIN );
+		$selector = $this->get_string( SETTING_SELECTOR );
 
 		return array(
-			'page_title'       => __( 'WP Mail DKIM', 'wpmail-dkim-sign' ),
-			'settings'         => $settings,
+			'page_title'       => PLUGIN_NAME,
+			'settings'         => array(
+				SETTING_DOMAIN              => $domain,
+				SETTING_SELECTOR            => $selector,
+				SETTING_ENABLED             => $this->get_bool( SETTING_ENABLED ),
+				SETTING_REMOVE_ON_UNINSTALL => $this->get_bool( SETTING_REMOVE_ON_UNINSTALL ),
+			),
 			'keypair_meta'     => $this->get_keypair_meta(),
-			'dns_record'       => $this->get_dns_record( $settings ),
+			'local_public_b64' => (string) $keypair->get_public_dkim_value(),
+			'dns_record'       => $keypair->format_txt_record( $selector, $domain, compute_zone( $domain ) ),
 			'canonicalisation' => PHPMAILER_CANONICALISATION,
 			'notice'           => $notice,
 			'admin_post'       => admin_url( 'admin-post.php' ),
@@ -173,24 +410,17 @@ class Settings {
 	}
 
 	/**
-	 * Build a short summary of the stored keypair for the UI.
-	 *
-	 * Returns null if no key is stored. The returned array
-	 * deliberately excludes the private PEM — admin templates have
-	 * no need for it, and reducing what reaches the rendering layer
-	 * reduces the surface area for accidental disclosure.
+	 * Summarise the stored key for the UI, without the private PEM.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return array{public_b64: string, created_at: string}|null
+	 * @return array{public_b64: string, created_at: string}|null Null when no key is stored.
 	 */
 	private function get_keypair_meta(): ?array {
-		$loaded = get_plugin()->get_keypair()->load();
+		$loaded = Plugin::instance()->get_keypair()->load();
 		$result = null;
 
-		if ( is_null( $loaded ) ) {
-			// No key stored — UI will show the "generate" prompt instead.
-		} else {
+		if ( ! is_null( $loaded ) ) {
 			$result = array(
 				'public_b64' => $loaded['public_b64'],
 				'created_at' => $loaded['created_at'],
@@ -201,33 +431,7 @@ class Settings {
 	}
 
 	/**
-	 * Build the DNS-record display array, or null when no key is stored.
-	 *
-	 * Format provided by Keypair::format_txt_record using the currently
-	 * saved selector and domain. If the saved selector/domain has
-	 * changed since the user last published DNS, that mismatch is
-	 * surfaced by the M6 "Check DNS record" button — this method
-	 * always reflects what *should* be published right now.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param array<string, mixed> $settings Current settings row (merged with defaults).
-	 *
-	 * @return array{name: string, value_full: string, value_chunked: string}|null
-	 */
-	private function get_dns_record( array $settings ): ?array {
-		$domain = (string) $settings['domain'];
-		$zone   = compute_zone( $domain );
-
-		return get_plugin()->get_keypair()->format_txt_record(
-			(string) $settings['selector'],
-			$domain,
-			$zone
-		);
-	}
-
-	/**
-	 * Handle a settings-form submission.
+	 * Save the settings form; an invalid domain or selector rejects the whole save.
 	 *
 	 * @since 1.0.0
 	 *
@@ -235,33 +439,20 @@ class Settings {
 	 */
 	public function handle_save(): void {
 		check_admin_referer( ACTION_SAVE, NONCE_SAVE );
+		require_manage_capability();
 
-		if ( ! current_user_can( CAP_MANAGE ) ) {
-			wp_die(
-				esc_html__( 'You do not have permission to perform this action.', 'wpmail-dkim-sign' ),
-				'',
-				array( 'response' => 403 )
-			);
+		$clean = $this->sanitize_settings( $this->collect_form_input() );
+
+		if ( is_null( $clean ) ) {
+			redirect_to_settings( NOTICE_INVALID );
 		} else {
-			$incoming = self::collect_form_input();
-			$clean    = self::sanitize_settings( $incoming );
-
-			if ( is_null( $clean ) ) {
-				$this->redirect_with_notice( NOTICE_INVALID );
-			} else {
-				$existing = self::load();
-				$merged   = array_merge( $existing, $clean );
-
-				update_option( OPT_SETTINGS, $merged, true );
-				self::$cache = $merged;
-
-				$this->redirect_with_notice( NOTICE_SAVED );
-			}
+			update_option( OPT_SETTINGS, $clean, true );
+			redirect_to_settings( NOTICE_SAVED );
 		}
 	}
 
 	/**
-	 * Handle the "Generate key" form submission.
+	 * Generate the first key pair.
 	 *
 	 * @since 1.0.0
 	 *
@@ -269,20 +460,14 @@ class Settings {
 	 */
 	public function handle_generate_key(): void {
 		check_admin_referer( ACTION_GENERATE_KEY, NONCE_GENERATE_KEY );
-		$this->require_manage_capability();
+		require_manage_capability();
 
-		$ok = get_plugin()->get_keypair()->generate();
-		$this->redirect_with_notice( $ok ? NOTICE_KEY_GENERATED : NOTICE_KEY_ERROR );
+		$is_generated = Plugin::instance()->get_keypair()->generate();
+		redirect_to_settings( $is_generated ? NOTICE_KEY_GENERATED : NOTICE_KEY_ERROR );
 	}
 
 	/**
-	 * Handle the "Regenerate key" form submission.
-	 *
-	 * Same generator path as handle_generate_key; the regenerate
-	 * action exists separately so that JS confirm() can be wired
-	 * specifically to the regenerate button (where overwriting an
-	 * existing key has real consequences — DNS publication needs
-	 * to follow).
+	 * Replace the key pair; a separate action so admin.js can confirm it first.
 	 *
 	 * @since 1.0.0
 	 *
@@ -290,14 +475,14 @@ class Settings {
 	 */
 	public function handle_regenerate_key(): void {
 		check_admin_referer( ACTION_REGENERATE_KEY, NONCE_REGENERATE_KEY );
-		$this->require_manage_capability();
+		require_manage_capability();
 
-		$ok = get_plugin()->get_keypair()->generate();
-		$this->redirect_with_notice( $ok ? NOTICE_KEY_REPLACED : NOTICE_KEY_ERROR );
+		$is_generated = Plugin::instance()->get_keypair()->generate();
+		redirect_to_settings( $is_generated ? NOTICE_KEY_REPLACED : NOTICE_KEY_ERROR );
 	}
 
 	/**
-	 * Handle the "Delete key" form submission.
+	 * Delete the stored key pair.
 	 *
 	 * @since 1.0.0
 	 *
@@ -305,129 +490,56 @@ class Settings {
 	 */
 	public function handle_delete_key(): void {
 		check_admin_referer( ACTION_DELETE_KEY, NONCE_DELETE_KEY );
-		$this->require_manage_capability();
+		require_manage_capability();
 
-		get_plugin()->get_keypair()->delete();
-		$this->redirect_with_notice( NOTICE_KEY_DELETED );
+		Plugin::instance()->get_keypair()->delete();
+		redirect_to_settings( NOTICE_KEY_DELETED );
 	}
 
 	/**
-	 * Read a settings value, falling back to the configured default.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $key     Field name (domain, selector, enabled, remove_on_uninstall).
-	 * @param mixed  $default_value Fallback if neither stored value nor a typed default exists.
-	 *
-	 * @return mixed
-	 */
-	public function get( string $key, mixed $default_value = null ): mixed {
-		$settings = self::load();
-		return $settings[ $key ] ?? $default_value;
-	}
-
-	/**
-	 * Load settings from wp_options, merge with computed defaults, cache.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function load(): array {
-		if ( ! is_null( self::$cache ) ) {
-			// Use cached value populated by an earlier call in this request.
-		} else {
-			$stored      = get_option( OPT_SETTINGS, array() );
-			$stored      = is_array( $stored ) ? $stored : array();
-			self::$cache = array_merge( self::defaults(), $stored );
-		}
-
-		return self::$cache;
-	}
-
-	/**
-	 * Compute the default settings values.
-	 *
-	 * Domain default derives from the current site host, with any
-	 * leading "www." stripped — most sites' From: header drops the
-	 * www, so aligning the d= here without the prefix is the right
-	 * default.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function defaults(): array {
-		return array(
-			'domain'              => self::default_domain(),
-			'selector'            => DEF_SELECTOR,
-			'enabled'             => DEF_ENABLED,
-			'remove_on_uninstall' => false,
-		);
-	}
-
-	/**
-	 * Compute the default signing domain from the current site URL.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return string
-	 */
-	private static function default_domain(): string {
-		$host   = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-		$result = preg_replace( '/^www\./i', '', $host );
-		return is_string( $result ) ? $result : '';
-	}
-
-	/**
-	 * Pull raw form values from $_POST after nonce verification.
-	 *
-	 * Centralised here so that the unsanitised superglobal access is
-	 * confined to one spot, gated behind a phpcs:disable scope.
+	 * Read the settings form fields from $_POST; the caller has verified the nonce.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return array<string, string>
 	 */
-	private static function collect_form_input(): array {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Caller (handle_save) verifies the nonce before invoking this.
-		$result = array(
-			'domain'              => isset( $_POST['wpdkm_domain'] ) ? sanitize_text_field( wp_unslash( $_POST['wpdkm_domain'] ) ) : '',
-			'selector'            => isset( $_POST['wpdkm_selector'] ) ? sanitize_text_field( wp_unslash( $_POST['wpdkm_selector'] ) ) : '',
-			'enabled'             => isset( $_POST['wpdkm_enabled'] ) ? sanitize_text_field( wp_unslash( $_POST['wpdkm_enabled'] ) ) : '',
-			'remove_on_uninstall' => isset( $_POST['wpdkm_remove_on_uninstall'] ) ? sanitize_text_field( wp_unslash( $_POST['wpdkm_remove_on_uninstall'] ) ) : '',
+	private function collect_form_input(): array {
+		$fields = array(
+			SETTING_DOMAIN              => 'wpdkm_domain',
+			SETTING_SELECTOR            => 'wpdkm_selector',
+			SETTING_ENABLED             => 'wpdkm_enabled',
+			SETTING_REMOVE_ON_UNINSTALL => 'wpdkm_remove_on_uninstall',
 		);
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$result = array();
+
+		foreach ( $fields as $key => $field_name ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- handle_save() verifies the nonce first.
+			$result[ $key ] = isset( $_POST[ $field_name ] ) ? sanitize_text_field( wp_unslash( $_POST[ $field_name ] ) ) : '';
+		}
 
 		return $result;
 	}
 
 	/**
-	 * Validate and coerce form input into a settings sub-array.
-	 *
-	 * Returns null if any required field fails validation — caller
-	 * surfaces a generic "invalid input" notice in response.
+	 * Validate submitted form values into a settings row, or null if any is invalid.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param array<string, string> $input Raw form values.
+	 * @param array<string, string> $input Form values keyed by field name.
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	private static function sanitize_settings( array $input ): ?array {
-		$domain   = self::sanitize_domain( $input['domain'] ?? '' );
-		$selector = self::sanitize_selector( $input['selector'] ?? '' );
+	private function sanitize_settings( array $input ): ?array {
+		$domain   = $this->validate_domain( $input[ SETTING_DOMAIN ] ?? '' );
+		$selector = $this->validate_selector( $input[ SETTING_SELECTOR ] ?? '' );
+		$result   = null;
 
-		$result = null;
-
-		if ( is_null( $domain ) || is_null( $selector ) ) {
-			// At least one field failed validation — bail and let the caller surface a notice.
-		} else {
+		if ( ! is_null( $domain ) && ! is_null( $selector ) ) {
 			$result = array(
-				'domain'              => $domain,
-				'selector'            => $selector,
-				'enabled'             => self::sanitize_enabled( $input['enabled'] ?? '' ),
-				'remove_on_uninstall' => self::sanitize_enabled( $input['remove_on_uninstall'] ?? '' ),
+				SETTING_DOMAIN              => $domain,
+				SETTING_SELECTOR            => $selector,
+				SETTING_ENABLED             => $this->sanitize_checkbox( $input[ SETTING_ENABLED ] ?? '' ),
+				SETTING_REMOVE_ON_UNINSTALL => $this->sanitize_checkbox( $input[ SETTING_REMOVE_ON_UNINSTALL ] ?? '' ),
 			);
 		}
 
@@ -435,94 +547,15 @@ class Settings {
 	}
 
 	/**
-	 * Validate a domain string. Returns the canonicalised form or null.
+	 * Read a checkbox value; an unticked box isn't posted, so anything unrecognised is false.
 	 *
-	 * Lowercases the input and strips a leading "www." — DKIM `d=`
-	 * conventionally matches the bare domain. Rejects anything that
-	 * does not look like a hostname.
+	 * @since 1.2.0
 	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $raw Raw input.
-	 *
-	 * @return string|null
-	 */
-	private static function sanitize_domain( string $raw ): ?string {
-		$candidate = strtolower( trim( $raw ) );
-		$candidate = preg_replace( '/^www\./', '', $candidate );
-		$valid     = filter_var( $candidate, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME );
-
-		return false === $valid ? null : $candidate;
-	}
-
-	/**
-	 * Validate a DNS-label selector. Returns lowercased form or null.
-	 *
-	 * RFC 1035: label must start and end with letter or digit, may
-	 * contain letters / digits / hyphens, length 1–63.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $raw Raw input.
-	 *
-	 * @return string|null
-	 */
-	private static function sanitize_selector( string $raw ): ?string {
-		$candidate = strtolower( trim( $raw ) );
-		$matches   = (bool) preg_match( '/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/', $candidate );
-
-		return $matches ? $candidate : null;
-	}
-
-	/**
-	 * Coerce the checkbox value into a boolean.
-	 *
-	 * Treats any truthy form post (the checkbox being checked
-	 * sends "1", "on", or similar) as true; absent fields are
-	 * false. Always returns a bool — never fails validation.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $raw Raw input.
+	 * @param mixed $value Posted value.
 	 *
 	 * @return bool
 	 */
-	private static function sanitize_enabled( string $raw ): bool {
-		return (bool) filter_var( $raw, FILTER_VALIDATE_BOOLEAN );
-	}
-
-	/**
-	 * Wrap the capability check used by the key-management handlers.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	private function require_manage_capability(): void {
-		if ( current_user_can( CAP_MANAGE ) ) {
-			// Authorised — continue.
-		} else {
-			wp_die(
-				esc_html__( 'You do not have permission to perform this action.', 'wpmail-dkim-sign' ),
-				'',
-				array( 'response' => 403 )
-			);
-		}
-	}
-
-	/**
-	 * Redirect back to the settings page with a notice query-arg.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $notice Notice identifier (see NOTICE_* constants).
-	 *
-	 * @return void
-	 */
-	private function redirect_with_notice( string $notice ): void {
-		$target = get_settings_url( array( NOTICE_QUERY_PARAM => $notice ) );
-
-		wp_safe_redirect( $target );
-		exit;
+	private function sanitize_checkbox( mixed $value ): bool {
+		return true === $this->validate_boolean( $value );
 	}
 }

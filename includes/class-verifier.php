@@ -1,11 +1,6 @@
 <?php
 /**
- * Verifier sub-service.
- *
- * Owns the diagnostic admin actions: send a test email (capturing
- * the prepared headers, post-signing, so the user can confirm a
- * DKIM-Signature was attached) and check the public DNS TXT
- * record against the locally-stored public key.
+ * Verifier service.
  *
  * @package WPMail_DKIM_Sign
  */
@@ -17,38 +12,25 @@ use PHPMailer\PHPMailer\PHPMailer;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Verifier
+ * The Verify tab: a test email with its signed headers captured, and a DNS record check.
  *
- * Test-email and DNS-check handlers. Results are stored in
- * per-user transients and read back by Settings::build_page_data
- * for rendering inside the Verify tab.
+ * Results are kept in per-user transients and read back when the page renders.
  *
  * @since 1.0.0
  */
 class Verifier {
 
 	/**
-	 * Per-request flag set by handle_test_email before triggering
-	 * wp_mail, checked by capture_headers, and cleared as soon as
-	 * the one-shot capture completes.
-	 *
-	 * Using a class-static rather than a $GLOBALS entry keeps the
-	 * flag's lifetime explicit and within this class's surface area.
+	 * True only while run_test_send() is waiting for capture_headers() to fire.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @var bool
 	 */
-	private static bool $capturing = false;
+	private bool $is_capturing = false;
 
 	/**
-	 * Handle a Send Test Email form submission.
-	 *
-	 * Sends a short message via wp_mail using an explicit From: header
-	 * that matches the configured signing domain (so the test exercises
-	 * the plugin's intended sign-everything path, not whatever From:
-	 * other plugins might have rewritten). Captures the prepared
-	 * headers post-signing into a transient for display.
+	 * Handle the Send test email form.
 	 *
 	 * @since 1.0.0
 	 *
@@ -56,97 +38,83 @@ class Verifier {
 	 */
 	public function handle_test_email(): void {
 		check_admin_referer( ACTION_TEST_EMAIL, NONCE_TEST_EMAIL );
-		$this->require_manage_capability();
+		require_manage_capability();
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$recipient_raw = isset( $_POST['wpdkm_recipient'] )
-			? sanitize_text_field( wp_unslash( $_POST['wpdkm_recipient'] ) )
-			: '';
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
-
-		$recipient = sanitize_email( $recipient_raw );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
+		$recipient = isset( $_POST['wpdkm_recipient'] ) ? sanitize_email( wp_unslash( $_POST['wpdkm_recipient'] ) ) : '';
 
 		if ( '' === $recipient || ! is_email( $recipient ) ) {
-			$this->redirect_with_notice( NOTICE_TEST_INVALID_RECIPIENT );
+			redirect_to_settings( NOTICE_TEST_INVALID_RECIPIENT, TAB_VERIFY );
 		} else {
 			$this->run_test_send( $recipient );
 		}
 	}
 
 	/**
-	 * Actually drive the test send and capture the result.
-	 *
-	 * Split out from handle_test_email for readability — the side
-	 * effects are intentionally linear: arm the capture flag, hook
-	 * the capture filter, run wp_mail, tear down, persist, redirect.
+	 * Send the test email from the signing domain, capturing its headers after signing.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $recipient Validated recipient email address.
+	 * @param string $recipient Validated recipient address.
 	 *
 	 * @return void
 	 */
 	private function run_test_send( string $recipient ): void {
-		$domain = (string) get_plugin()->get_settings()->get( 'domain' );
+		$domain = Plugin::instance()->get_settings()->get_string( SETTING_DOMAIN );
 
 		$subject = sprintf(
-			/* translators: %s: site name. */
-			__( '[WP Mail DKIM] Test from %s', 'wpmail-dkim-sign' ),
+			/* translators: 1: plugin name, 2: site name. */
+			__( '[%1$s] Test from %2$s', 'wpmail-dkim-sign' ),
+			PLUGIN_NAME,
 			// blogname is stored HTML-escaped; decode it for the plain-text subject, as core's own emails do.
 			wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES )
 		);
 
 		$body = sprintf(
-			/* translators: %s: site URL. */
-			__( "This is a test email from the WP Mail DKIM Sign plugin on %s.\n\nIf this message arrived, the basic delivery path is working. Inspect the Authentication-Results header at the receiving mailbox to confirm dkim=pass.", 'wpmail-dkim-sign' ),
+			/* translators: 1: plugin name, 2: site URL. */
+			__( "This is a test email from the %1\$s plugin on %2\$s.\n\nIf this message arrived, the basic delivery path is working. Inspect the Authentication-Results header at the receiving mailbox to confirm dkim=pass.", 'wpmail-dkim-sign' ),
+			PLUGIN_NAME,
 			(string) home_url()
 		);
 
 		$headers = array(
-			sprintf( 'From: WP Mail DKIM Test <wpdkm-test@%s>', $domain ),
+			sprintf( 'From: %s <%s@%s>', PLUGIN_NAME, TEST_SENDER_LOCAL_PART, $domain ),
 		);
 
-		self::$capturing = true;
+		delete_transient( $this->get_test_transient_key() );
+
+		// Added only for this send, and removed straight after.
+		$this->is_capturing = true;
 		add_action( 'phpmailer_init', array( $this, 'capture_headers' ), CAPTURE_PRIORITY, 1 );
 
-		$wp_mail_ok = wp_mail( $recipient, $subject, $body, $headers );
+		$was_accepted = wp_mail( $recipient, $subject, $body, $headers );
 
 		remove_action( 'phpmailer_init', array( $this, 'capture_headers' ), CAPTURE_PRIORITY );
-		self::$capturing = false;
+		$this->is_capturing = false;
 
-		$captured = get_transient( self::test_transient_key() );
+		$captured = get_transient( $this->get_test_transient_key() );
 
 		if ( ! is_array( $captured ) ) {
-			// capture_headers never fired (pre_wp_mail short-circuit, etc.) — record a minimal stub.
 			$captured = array(
 				'headers'        => '',
 				'dkim_signature' => null,
-				'skip_reason'    => 'phpmailer_init did not fire (another plugin short-circuited wp_mail)',
+				'skip_reason'    => describe_skip( SKIP_HOOK_DID_NOT_FIRE ),
 			);
-		} else {
-			// Use the captured payload as recorded by capture_headers().
 		}
 
-		$captured['sent_at']          = self::now_formatted();
+		$captured['sent_at']          = get_formatted_now();
 		$captured['recipient']        = $recipient;
-		$captured['wp_mail_returned'] = (bool) $wp_mail_ok;
+		$captured['wp_mail_returned'] = (bool) $was_accepted;
 
-		set_transient( self::test_transient_key(), $captured, VERIFY_RESULT_TTL );
+		set_transient( $this->get_test_transient_key(), $captured, VERIFY_RESULT_TTL );
 
-		$this->redirect_with_notice(
-			$wp_mail_ok ? NOTICE_TEST_SENT : NOTICE_TEST_FAILED,
-			'verify'
-		);
+		redirect_to_settings( $was_accepted ? NOTICE_TEST_SENT : NOTICE_TEST_FAILED, TAB_VERIFY );
 	}
 
 	/**
-	 * One-shot phpmailer_init filter that captures the prepared
-	 * message after Signer has run.
+	 * Record the test message's headers after Signer has run, once per test send.
 	 *
-	 * Runs at CAPTURE_PRIORITY (999) so it fires after Signer's
-	 * priority-10 hook. preSend() is called to force PHPMailer to
-	 * apply the DKIM configuration and build the final headers —
-	 * we then read those headers via getSentMIMEMessage().
+	 * Calls preSend() so PHPMailer builds the signed headers before they are read.
 	 *
 	 * @since 1.0.0
 	 *
@@ -155,13 +123,13 @@ class Verifier {
 	 * @return void
 	 */
 	public function capture_headers( mixed $phpmailer ): void {
-		if ( ! self::$capturing ) {
-			// Not in a test send — ignore. Defense in depth against accidental fires.
+		if ( ! $this->is_capturing ) {
+			// Not in a test send.
 		} elseif ( ! ( $phpmailer instanceof PHPMailer ) ) {
-			// Nothing to capture; handle_test_email() records its stub result.
-			self::$capturing = false;
+			// Nothing to capture; run_test_send() records the stub result.
+			$this->is_capturing = false;
 		} else {
-			self::$capturing = false;
+			$this->is_capturing = false;
 
 			$headers_block = '';
 			$mime          = '';
@@ -169,27 +137,22 @@ class Verifier {
 			try {
 				$phpmailer->preSend();
 				$mime = (string) $phpmailer->getSentMIMEMessage();
-			} catch ( \Throwable $e ) {
-				// preSend can throw if the message is malformed; we still want a record.
-				$headers_block = sprintf( 'preSend exception: %s', $e->getMessage() );
+			} catch ( \Throwable $exception ) {
+				$headers_block = sprintf( 'preSend exception: %s', $exception->getMessage() );
+				log_error( 'Verifier: test email ' . $headers_block );
 			}
 
 			if ( '' === $headers_block && '' !== $mime ) {
-				$blank_line_at = strpos( $mime, "\r\n\r\n" );
-				$headers_block = false === $blank_line_at ? $mime : substr( $mime, 0, $blank_line_at );
-			} else {
-				// Either preSend threw (headers_block populated above) or there's no MIME message.
+				$blank_line_position = strpos( $mime, "\r\n\r\n" );
+				$headers_block       = false === $blank_line_position ? $mime : substr( $mime, 0, $blank_line_position );
 			}
 
-			$dkim_signature = self::extract_dkim_signature( $headers_block );
-			$skip_reason    = Signer::get_last_skip_reason();
-
 			set_transient(
-				self::test_transient_key(),
+				$this->get_test_transient_key(),
 				array(
 					'headers'        => $headers_block,
-					'dkim_signature' => $dkim_signature,
-					'skip_reason'    => $skip_reason,
+					'dkim_signature' => $this->extract_dkim_signature( $headers_block ),
+					'skip_reason'    => Plugin::instance()->get_signer()->get_last_skip_message(),
 				),
 				VERIFY_RESULT_TTL
 			);
@@ -197,12 +160,7 @@ class Verifier {
 	}
 
 	/**
-	 * Handle a Check DNS Record form submission.
-	 *
-	 * Performs a fresh DNS lookup (deliberately uncached — DNS
-	 * propagation is the most common troubleshooting question and
-	 * a fresh dns_get_record call is cheap) and compares the
-	 * published p= value to the locally stored public key.
+	 * Handle the Check DNS record form with a fresh, uncached lookup.
 	 *
 	 * @since 1.0.0
 	 *
@@ -210,84 +168,69 @@ class Verifier {
 	 */
 	public function handle_check_dns(): void {
 		check_admin_referer( ACTION_CHECK_DNS, NONCE_CHECK_DNS );
-		$this->require_manage_capability();
+		require_manage_capability();
 
-		$settings = get_plugin()->get_settings();
-		$selector = (string) $settings->get( 'selector' );
-		$domain   = (string) $settings->get( 'domain' );
-		$zone     = compute_zone( $domain );
+		$plugin   = Plugin::instance();
+		$settings = $plugin->get_settings();
+		$selector = $settings->get_string( SETTING_SELECTOR );
+		$domain   = $settings->get_string( SETTING_DOMAIN );
 		$name     = $selector . '._domainkey.' . $domain;
 
-		$local_b64            = get_plugin()->get_keypair()->get_public_dkim_value();
-		$result               = self::lookup_and_compare( $name, $local_b64, $zone, $selector, $domain );
-		$result['checked_at'] = self::now_formatted();
+		$result               = $this->lookup_and_compare( $name, $plugin->get_keypair()->get_public_dkim_value(), compute_zone( $domain ), $selector, $domain );
+		$result['checked_at'] = get_formatted_now();
 		$result['name']       = $name;
 
-		set_transient( self::dns_transient_key(), $result, VERIFY_RESULT_TTL );
+		set_transient( $this->get_dns_transient_key(), $result, VERIFY_RESULT_TTL );
 
-		$this->redirect_with_notice( NOTICE_DNS_CHECKED, 'verify' );
+		redirect_to_settings( NOTICE_DNS_CHECKED, TAB_VERIFY );
 	}
 
 	/**
-	 * Perform the DNS lookup and produce a structured result.
+	 * Look up the record and compare its p= with the local key, giving a DNS_* status.
 	 *
-	 * On NXDOMAIN at the intended name, probes a small set of
-	 * common misconfiguration patterns (doubled-zone, missing
-	 * _domainkey label) and reports those as distinct statuses
-	 * with corrective guidance.
-	 *
-	 * Possible outcomes (status field):
-	 * - "match"                    — record present at the right name, p= matches.
-	 * - "mismatch"                 — record present at the right name, p= differs.
-	 * - "nxdomain"                 — no record at the right name and no known misconfig variants found.
-	 * - "parse_error"              — record present but no parseable p= value.
-	 * - "no_local_key"             — nothing stored locally to compare against.
-	 * - "doubled_zone"             — record found at <intended>.<zone> (zone appended twice).
-	 * - "missing_domainkey_label"  — record found at <selector>.<domain> (without ._domainkey.).
+	 * When nothing is published at the name, looks for the record at the names that
+	 * common DNS-entry mistakes produce.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string      $name      DNS name to query (the intended FQDN).
-	 * @param string|null $local_b64 Locally stored public-key base64, or null if no key.
-	 * @param string|null $zone      Detected authoritative zone, or null.
-	 * @param string      $selector  Configured DKIM selector.
-	 * @param string      $domain    Configured signing domain.
+	 * @param string      $name      The record's intended name.
+	 * @param string|null $local_b64 Local public key, or null when none is stored.
+	 * @param string|null $zone      Authoritative zone, or null.
+	 * @param string      $selector  DKIM selector.
+	 * @param string      $domain    Signing domain.
 	 *
 	 * @return array{status: string, published_b64: string|null, detail: string|null, misconfig_name?: string}
 	 */
-	private static function lookup_and_compare( string $name, ?string $local_b64, ?string $zone, string $selector, string $domain ): array {
+	private function lookup_and_compare( string $name, ?string $local_b64, ?string $zone, string $selector, string $domain ): array {
 		$result = array(
-			'status'        => 'nxdomain',
+			'status'        => DNS_NXDOMAIN,
 			'published_b64' => null,
 			'detail'        => null,
 		);
 
 		if ( is_null( $local_b64 ) ) {
-			$result['status'] = 'no_local_key';
+			$result['status'] = DNS_NO_LOCAL_KEY;
 		} else {
-			$records = @dns_get_record( $name, DNS_TXT ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dns_get_record warns on NXDOMAIN; we handle the empty case below.
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dns_get_record() warns on NXDOMAIN; the empty result is handled below.
+			$records = @dns_get_record( $name, DNS_TXT );
 
 			if ( is_array( $records ) && ! empty( $records ) ) {
-				$published = self::find_dkim_p_value( $records );
+				$published = $this->find_dkim_p_value( $records );
 
 				if ( is_null( $published ) ) {
-					$result['status'] = 'parse_error';
-					$result['detail'] = 'no v=DKIM1 record with a parseable p= value at this name';
+					$result['status'] = DNS_PARSE_ERROR;
 				} elseif ( $published === $local_b64 ) {
-					$result['status']        = 'match';
+					$result['status']        = DNS_MATCH;
 					$result['published_b64'] = $published;
 				} else {
-					$result['status']        = 'mismatch';
+					$result['status']        = DNS_MISMATCH;
 					$result['published_b64'] = $published;
 				}
 			} else {
-				$misconfig = self::probe_misconfigurations( $name, $zone, $selector, $domain );
+				$misconfig = $this->probe_misconfigurations( $name, $zone, $selector, $domain );
 
 				if ( ! is_null( $misconfig ) ) {
 					$result = $misconfig;
-				} else {
-					// No misconfigured variants found either — genuine NXDOMAIN.
-					$result['status'] = 'nxdomain';
 				}
 			}
 		}
@@ -296,124 +239,97 @@ class Verifier {
 	}
 
 	/**
-	 * Probe for common DNS misconfigurations when the intended record is missing.
-	 *
-	 * Checks (in order):
-	 * 1. Doubled zone: record at `<intended>.<zone>` (user pasted FQDN
-	 *    into a Host field that auto-appends the zone).
-	 * 2. Missing _domainkey label: record at `<selector>.<domain>` (user
-	 *    typed only the selector in the Host field and dropped the
-	 *    _domainkey subdomain).
-	 *
-	 * Returns the first match found, or null if no misconfig detected.
+	 * Look for the record where a doubled zone or a missing _domainkey label would put it.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string      $intended_name FQDN the record *should* live at.
-	 * @param string|null $zone          Authoritative zone (or null if unknown — doubled-zone check is skipped).
+	 * @param string      $intended_name The record's intended name.
+	 * @param string|null $zone          Authoritative zone; the doubled-zone check needs it.
 	 * @param string      $selector      DKIM selector.
 	 * @param string      $domain        Signing domain.
 	 *
 	 * @return array{status: string, published_b64: string|null, detail: string|null, misconfig_name: string}|null
 	 */
-	private static function probe_misconfigurations( string $intended_name, ?string $zone, string $selector, string $domain ): ?array {
+	private function probe_misconfigurations( string $intended_name, ?string $zone, string $selector, string $domain ): ?array {
 		$result = null;
 
 		if ( ! is_null( $zone ) ) {
 			$doubled = $intended_name . '.' . $zone;
-			$found   = self::find_dkim_p_at( $doubled );
+			$found   = $this->find_dkim_p_at( $doubled );
 
 			if ( ! is_null( $found ) ) {
 				$result = array(
-					'status'         => 'doubled_zone',
+					'status'         => DNS_DOUBLED_ZONE,
 					'published_b64'  => $found,
 					'detail'         => sprintf(
-						'Your DNS provider has appended the zone "%s" automatically — the record landed at "%s" instead of "%s". Edit the Host field at your provider so it does NOT contain the zone portion.',
+						/* translators: 1: DNS zone, 2: name the record was found at, 3: name it should be at. */
+						__( 'Your DNS provider added the zone "%1$s" automatically, so the record is at "%2$s" instead of "%3$s". Edit the Host field at your provider so it does not include the zone.', 'wpmail-dkim-sign' ),
 						$zone,
 						$doubled,
 						$intended_name
 					),
 					'misconfig_name' => $doubled,
 				);
-			} else {
-				// Doubled-zone variant not present — fall through to next check.
 			}
-		} else {
-			// Zone unknown — can't construct the doubled-zone candidate.
 		}
 
 		if ( is_null( $result ) ) {
 			$missing_label = $selector . '.' . $domain;
-			$found         = self::find_dkim_p_at( $missing_label );
+			$found         = $this->find_dkim_p_at( $missing_label );
 
 			if ( ! is_null( $found ) ) {
 				$result = array(
-					'status'         => 'missing_domainkey_label',
+					'status'         => DNS_MISSING_DOMAINKEY_LABEL,
 					'published_b64'  => $found,
 					'detail'         => sprintf(
-						'A DKIM record exists at "%s" — but it is missing the "_domainkey" subdomain. The record name must include "._domainkey." between the selector and the signing domain.',
+						/* translators: %s: name the record was found at. */
+						__( 'A DKIM record exists at "%s", but without the "_domainkey" label. The record name must have "._domainkey." between the selector and the signing domain.', 'wpmail-dkim-sign' ),
 						$missing_label
 					),
 					'misconfig_name' => $missing_label,
 				);
-			} else {
-				// Missing-label variant not present.
 			}
-		} else {
-			// Earlier check already matched.
 		}
 
 		return $result;
 	}
 
 	/**
-	 * Look up a name and return the first v=DKIM1 p= value found, or null.
+	 * Look up a name and return the first DKIM record's p= value, or null.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $name DNS name to query.
+	 * @param string $name DNS name.
 	 *
 	 * @return string|null
 	 */
-	private static function find_dkim_p_at( string $name ): ?string {
-		$result  = null;
-		$records = @dns_get_record( $name, DNS_TXT ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dns_get_record warns on NXDOMAIN; we handle the empty case below.
+	private function find_dkim_p_at( string $name ): ?string {
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- dns_get_record() warns on NXDOMAIN; the empty result is handled below.
+		$records = @dns_get_record( $name, DNS_TXT );
 
-		if ( is_array( $records ) && ! empty( $records ) ) {
-			$result = self::find_dkim_p_value( $records );
-		} else {
-			// NXDOMAIN — no record at this name.
-		}
-
-		return $result;
+		return ( is_array( $records ) && ! empty( $records ) ) ? $this->find_dkim_p_value( $records ) : null;
 	}
 
 	/**
-	 * Iterate DNS records and extract the first v=DKIM1 record's p= value.
+	 * Get the p= value of the first v=DKIM1 record that has one, or null.
 	 *
-	 * Multi-string TXT records are concatenated by dns_get_record into
-	 * the 'txt' field, so we don't need to handle the chunked form
-	 * separately here — receivers and resolvers join the pieces
-	 * before delivering the record to us.
+	 * PHP's dns_get_record() joins a multi-string TXT record into its 'txt' field.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param array<int, array<string, mixed>> $records dns_get_record output.
+	 * @param array<int, array<string, mixed>> $records dns_get_record() output.
 	 *
-	 * @return string|null Base64 public-key value, or null if no parseable DKIM1 record found.
+	 * @return string|null
 	 */
-	private static function find_dkim_p_value( array $records ): ?string {
+	private function find_dkim_p_value( array $records ): ?string {
 		$result = null;
 
 		foreach ( $records as $record ) {
 			$txt = (string) ( $record['txt'] ?? '' );
 
-			if ( '' === $txt || false === strpos( $txt, 'v=DKIM1' ) ) {
-				// Not a DKIM record — keep looking.
-			} elseif ( is_null( $result ) && preg_match( '/p=([A-Za-z0-9+\/=]+)/', $txt, $matches ) ) {
+			if ( str_contains( $txt, 'v=DKIM1' ) && 1 === preg_match( '/p=([A-Za-z0-9+\/=]+)/', $txt, $matches ) ) {
 				$result = $matches[1];
-			} else {
-				// Either we already found one, or this DKIM record has no parseable p=.
+				break;
 			}
 		}
 
@@ -421,128 +337,69 @@ class Verifier {
 	}
 
 	/**
-	 * Extract a DKIM-Signature header value from a raw header block, if present.
-	 *
-	 * Returns the unfolded header value (without the "DKIM-Signature:"
-	 * prefix and without line-folding whitespace) for display.
+	 * Get the unfolded value of the DKIM-Signature header in a header block, or null.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $headers_block Raw header block (CRLF-separated).
+	 * @param string $headers_block CRLF-separated header block.
 	 *
 	 * @return string|null
 	 */
-	private static function extract_dkim_signature( string $headers_block ): ?string {
+	private function extract_dkim_signature( string $headers_block ): ?string {
 		$result = null;
 
-		if ( preg_match( '/^DKIM-Signature:\s*(.+?)(?=\r\n[A-Za-z!-9;-~]+:|\z)/sm', $headers_block, $matches ) ) {
-			// Collapse header folding (CRLF + WSP → single space) for compact display.
+		if ( 1 === preg_match( '/^DKIM-Signature:\s*(.+?)(?=\r\n[A-Za-z!-9;-~]+:|\z)/sm', $headers_block, $matches ) ) {
 			$result = trim( (string) preg_replace( '/\r\n\s+/', ' ', $matches[1] ) );
-		} else {
-			// No DKIM-Signature header present in the captured block.
 		}
 
 		return $result;
 	}
 
 	/**
-	 * Public accessor: return the captured test-email payload, if any.
-	 *
-	 * Read by Settings::build_page_data when assembling the Verify-tab
-	 * render data. Returns null if no test has been run recently.
+	 * Get the current user's last test-email result, or null.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return array<string, mixed>|null
 	 */
 	public function get_test_result(): ?array {
-		$result = get_transient( self::test_transient_key() );
+		$result = get_transient( $this->get_test_transient_key() );
+
 		return is_array( $result ) ? $result : null;
 	}
 
 	/**
-	 * Public accessor: return the most recent DNS-check result, if any.
+	 * Get the current user's last DNS check result, or null.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return array<string, mixed>|null
 	 */
 	public function get_dns_check_result(): ?array {
-		$result = get_transient( self::dns_transient_key() );
+		$result = get_transient( $this->get_dns_transient_key() );
+
 		return is_array( $result ) ? $result : null;
 	}
 
 	/**
-	 * Per-user transient key for the captured test-email payload.
+	 * Get the current user's test-email transient key.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return string
 	 */
-	private static function test_transient_key(): string {
-		return TRANSIENT_CAPTURE_PREFIX . (string) get_current_user_id();
+	private function get_test_transient_key(): string {
+		return TRANSIENT_CAPTURE_PREFIX . get_current_user_id();
 	}
 
 	/**
-	 * Per-user transient key for the DNS-check payload.
+	 * Get the current user's DNS check transient key.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return string
 	 */
-	private static function dns_transient_key(): string {
-		return TRANSIENT_DNS_CHECK_PREFIX . (string) get_current_user_id();
-	}
-
-	/**
-	 * Capability check used by both admin-post handlers.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	private function require_manage_capability(): void {
-		if ( current_user_can( CAP_MANAGE ) ) {
-			// Authorised — continue.
-		} else {
-			wp_die(
-				esc_html__( 'You do not have permission to perform this action.', 'wpmail-dkim-sign' ),
-				'',
-				array( 'response' => 403 )
-			);
-		}
-	}
-
-	/**
-	 * Redirect back to the settings page with a notice query-arg and tab fragment.
-	 *
-	 * The tab fragment (#verify) is read by admin.js to switch the
-	 * active tab on load, so the result appears on the same tab the
-	 * user submitted from.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $notice Notice identifier.
-	 * @param string $tab    Tab slug to activate after redirect.
-	 *
-	 * @return void
-	 */
-	private function redirect_with_notice( string $notice, string $tab = 'verify' ): void {
-		$target = get_settings_url( array( NOTICE_QUERY_PARAM => $notice ) );
-
-		wp_safe_redirect( $target . '#' . $tab );
-		exit;
-	}
-
-	/**
-	 * Current timestamp in the project's human-readable format.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return string
-	 */
-	private static function now_formatted(): string {
-		$now = new \DateTime( 'now', wp_timezone() );
-		return $now->format( DATE_FORMAT );
+	private function get_dns_transient_key(): string {
+		return TRANSIENT_DNS_CHECK_PREFIX . get_current_user_id();
 	}
 }

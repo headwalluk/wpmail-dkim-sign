@@ -1,18 +1,11 @@
 <?php
 /**
- * DNS TXT record display partial.
+ * DNS TXT record partial.
  *
- * Renders the host name (recommended — what most DNS provider UIs
- * want in the "Host" field), the full FQDN (fallback for providers
- * that ask for the complete name), and the record value in both
- * single-string and chunked-255 forms.
+ * Shows the host name (when the zone is known), the full record name, and the value
+ * as a single string and in 255-character chunks.
  *
- * When the authoritative zone for the signing domain can't be
- * detected (DNS lookup failure, weird setup) the host_name field
- * is null and only the full FQDN is shown.
- *
- * Body wrapped in an immediately-invoked closure to scope the
- * $record local.
+ * @var array<string, mixed> $data Page data from Settings::build_page_data().
  *
  * @package WPMail_DKIM_Sign
  */
@@ -34,7 +27,7 @@ defined( 'ABSPATH' ) || die();
 	printf( '<table class="form-table" role="presentation"><tbody>' );
 	printf(
 		'<tr><th scope="row">%s</th><td><code>TXT</code></td></tr>',
-		esc_html__( 'Record type', 'wpmail-dkim-sign' )
+		esc_html_x( 'Record type', 'DNS record type, such as TXT', 'wpmail-dkim-sign' )
 	);
 	printf( '</tbody></table>' );
 
@@ -51,7 +44,7 @@ defined( 'ABSPATH' ) || die();
 		);
 		printf(
 			'<button type="button" class="button button-primary wpdkm-copy-button" data-wpdkm-copy-target=".wpdkm-record-host">%s</button>',
-			esc_html__( 'Copy host name', 'wpmail-dkim-sign' )
+			esc_html_x( 'Copy host name', 'button label: copy to the clipboard', 'wpmail-dkim-sign' )
 		);
 		printf( '</div>' );
 
@@ -75,7 +68,7 @@ defined( 'ABSPATH' ) || die();
 	);
 	printf(
 		'<button type="button" class="button wpdkm-copy-button" data-wpdkm-copy-target=".wpdkm-record-name">%s</button>',
-		esc_html__( 'Copy full record name', 'wpmail-dkim-sign' )
+		esc_html_x( 'Copy full record name', 'button label: copy to the clipboard', 'wpmail-dkim-sign' )
 	);
 	printf( '</div>' );
 
@@ -91,7 +84,7 @@ defined( 'ABSPATH' ) || die();
 	);
 	printf(
 		'<button type="button" class="button wpdkm-copy-button" data-wpdkm-copy-target=".wpdkm-record-value">%s</button>',
-		esc_html__( 'Copy', 'wpmail-dkim-sign' )
+		esc_html_x( 'Copy', 'button label: copy to the clipboard', 'wpmail-dkim-sign' )
 	);
 	printf( '</div>' );
 
@@ -107,7 +100,7 @@ defined( 'ABSPATH' ) || die();
 	);
 	printf(
 		'<button type="button" class="button wpdkm-copy-button" data-wpdkm-copy-target=".wpdkm-record-chunked">%s</button>',
-		esc_html__( 'Copy', 'wpmail-dkim-sign' )
+		esc_html_x( 'Copy', 'button label: copy to the clipboard', 'wpmail-dkim-sign' )
 	);
 	printf( '</div>' );
 

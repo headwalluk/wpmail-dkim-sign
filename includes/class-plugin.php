@@ -10,22 +10,23 @@ namespace WPMail_DKIM_Sign;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Plugin
- *
- * Top-level orchestrator. Owns hook registration and lazy-loads
- * the sub-services (Settings, Keypair, Signer, Verifier) on first
- * access via the get_*() accessors.
- *
- * Sub-services that need to reach each other do so via the global
- * wpmail_dkim_sign() accessor rather than constructor injection,
- * matching the WordPress lazy-loading pattern.
+ * Wires every hook and hands out the shared service instances.
  *
  * @since 1.0.0
  */
 class Plugin {
 
 	/**
-	 * Settings sub-service.
+	 * Single instance of the class.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @var Plugin|null
+	 */
+	private static ?Plugin $instance = null;
+
+	/**
+	 * Settings service, created on first use.
 	 *
 	 * @since 1.0.0
 	 *
@@ -34,7 +35,7 @@ class Plugin {
 	private ?Settings $settings = null;
 
 	/**
-	 * Keypair sub-service.
+	 * Keypair service, created on first use.
 	 *
 	 * @since 1.0.0
 	 *
@@ -43,7 +44,7 @@ class Plugin {
 	private ?Keypair $keypair = null;
 
 	/**
-	 * Signer sub-service.
+	 * Signer service, created on first use.
 	 *
 	 * @since 1.0.0
 	 *
@@ -52,7 +53,7 @@ class Plugin {
 	private ?Signer $signer = null;
 
 	/**
-	 * Verifier sub-service.
+	 * Verifier service, created on first use.
 	 *
 	 * @since 1.0.0
 	 *
@@ -61,28 +62,45 @@ class Plugin {
 	private ?Verifier $verifier = null;
 
 	/**
-	 * Register WordPress hooks for the plugin.
+	 * Get the single instance of the class.
 	 *
-	 * All add_action / add_filter calls live here so the wiring is
-	 * visible in one place when diagnosing hook-related issues.
+	 * @since 1.2.0
 	 *
-	 * Signer registers in every request context; Settings + Verifier
-	 * are admin-only. Github_Updater registers its own hooks from the
-	 * main plugin file.
+	 * @return Plugin
+	 */
+	public static function instance(): Plugin {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * Register the plugin's hooks. The updater registers its own from the main file.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return void
 	 */
 	public function run(): void {
-		// Translations — loaded on init so __() calls in admin handlers resolve correctly.
+		// Translations.
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 
-		// Mail signing — outbound mail can fire from any request context.
+		// Request-scoped caches, dropped when their option is written.
+		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $option_hook ) {
+			add_action( $option_hook, array( $this->get_settings(), 'flush_cache' ) );
+			add_action( $option_hook, array( $this->get_keypair(), 'flush_cache' ) );
+		}
+
+		// Mail signing, in every request context.
 		add_action( 'phpmailer_init', array( $this->get_signer(), 'sign' ), SIGNER_PRIORITY, 1 );
 
 		if ( is_admin() ) {
-			// Settings UI and form handlers.
+			// First-run defaults, for installs where the activation hook never fired.
+			add_action( 'admin_init', array( $this, 'check_first_run' ) );
+
+			// Settings page and form handlers.
 			add_action( 'admin_menu', array( $this->get_settings(), 'register_menu' ) );
 			add_filter( 'plugin_action_links_' . WPDKM_BASENAME, array( $this->get_settings(), 'add_settings_action_link' ) );
 			add_action( 'admin_enqueue_scripts', array( $this->get_settings(), 'enqueue_admin_assets' ) );
@@ -91,11 +109,9 @@ class Plugin {
 			add_action( 'admin_post_' . ACTION_REGENERATE_KEY, array( $this->get_settings(), 'handle_regenerate_key' ) );
 			add_action( 'admin_post_' . ACTION_DELETE_KEY, array( $this->get_settings(), 'handle_delete_key' ) );
 
-			// Verify-tab diagnostic actions.
+			// Verify tab.
 			add_action( 'admin_post_' . ACTION_TEST_EMAIL, array( $this->get_verifier(), 'handle_test_email' ) );
 			add_action( 'admin_post_' . ACTION_CHECK_DNS, array( $this->get_verifier(), 'handle_check_dns' ) );
-		} else {
-			// Non-admin requests do not need the settings UI or diagnostic actions.
 		}
 	}
 
@@ -115,7 +131,20 @@ class Plugin {
 	}
 
 	/**
-	 * Get the Settings sub-service, instantiating on first access.
+	 * Write the default settings row when none is stored.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return void
+	 */
+	public function check_first_run(): void {
+		if ( false === get_option( OPT_SETTINGS ) ) {
+			add_option( OPT_SETTINGS, get_default_settings() );
+		}
+	}
+
+	/**
+	 * Get the Settings service, creating it on first use.
 	 *
 	 * @since 1.0.0
 	 *
@@ -125,11 +154,12 @@ class Plugin {
 		if ( is_null( $this->settings ) ) {
 			$this->settings = new Settings();
 		}
+
 		return $this->settings;
 	}
 
 	/**
-	 * Get the Keypair sub-service, instantiating on first access.
+	 * Get the Keypair service, creating it on first use.
 	 *
 	 * @since 1.0.0
 	 *
@@ -139,11 +169,12 @@ class Plugin {
 		if ( is_null( $this->keypair ) ) {
 			$this->keypair = new Keypair();
 		}
+
 		return $this->keypair;
 	}
 
 	/**
-	 * Get the Signer sub-service, instantiating on first access.
+	 * Get the Signer service, creating it on first use.
 	 *
 	 * @since 1.0.0
 	 *
@@ -153,11 +184,12 @@ class Plugin {
 		if ( is_null( $this->signer ) ) {
 			$this->signer = new Signer();
 		}
+
 		return $this->signer;
 	}
 
 	/**
-	 * Get the Verifier sub-service, instantiating on first access.
+	 * Get the Verifier service, creating it on first use.
 	 *
 	 * @since 1.0.0
 	 *
@@ -167,6 +199,7 @@ class Plugin {
 		if ( is_null( $this->verifier ) ) {
 			$this->verifier = new Verifier();
 		}
+
 		return $this->verifier;
 	}
 }

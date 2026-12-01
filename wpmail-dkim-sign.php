@@ -33,28 +33,46 @@ require_once __DIR__ . '/includes/class-signer.php';
 require_once __DIR__ . '/includes/class-verifier.php';
 require_once __DIR__ . '/includes/class-plugin.php';
 
+// GitHub auto-updates (admin, cron and WP-CLI only; front-end requests never check for updates).
+if ( is_admin() || ( defined( 'DOING_CRON' ) && DOING_CRON ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+	require_once __DIR__ . '/includes/class-github-updater.php';
+	new \WPMail_DKIM_Sign\Github_Updater( WPDKM_FILE, \WPMail_DKIM_Sign\UPDATER_GITHUB_REPO, WPDKM_VERSION, 'wpdkm_updater_enabled' );
+}
+
 /**
- * Bootstrap the plugin.
+ * Write the default settings row on activation; must-use installs get it from Plugin::check_first_run().
  *
- * Constructs the orchestrator, stores it on the global accessor
- * variable for sub-services to reach via WPMail_DKIM_Sign\get_plugin(),
- * and registers hooks.
+ * @since 1.2.0
+ *
+ * @return void
+ */
+function wpdkm_activate(): void {
+	\WPMail_DKIM_Sign\Plugin::instance()->check_first_run();
+}
+register_activation_hook( __FILE__, 'wpdkm_activate' );
+
+/**
+ * Delete the Verify tab's temporary results; settings and the key are kept.
+ *
+ * @since 1.2.0
+ *
+ * @return void
+ */
+function wpdkm_deactivate(): void {
+	\WPMail_DKIM_Sign\delete_transients_by_prefix(
+		array( \WPMail_DKIM_Sign\TRANSIENT_CAPTURE_PREFIX, \WPMail_DKIM_Sign\TRANSIENT_DNS_CHECK_PREFIX )
+	);
+}
+register_deactivation_hook( __FILE__, 'wpdkm_deactivate' );
+
+/**
+ * Start the plugin.
  *
  * @since 1.0.0
  *
  * @return void
  */
 function wpdkm_run(): void {
-	global $wpdkm_plugin;
-
-	$wpdkm_plugin = new \WPMail_DKIM_Sign\Plugin();
-	$wpdkm_plugin->run();
+	\WPMail_DKIM_Sign\Plugin::instance()->run();
 }
-
 wpdkm_run();
-
-// GitHub auto-updates (admin, cron and WP-CLI only; front-end requests never check for updates).
-if ( is_admin() || ( defined( 'DOING_CRON' ) && DOING_CRON ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
-	require_once __DIR__ . '/includes/class-github-updater.php';
-	new \WPMail_DKIM_Sign\Github_Updater( WPDKM_FILE, \WPMail_DKIM_Sign\UPDATER_GITHUB_REPO, WPDKM_VERSION, 'wpdkm_updater_enabled' );
-}

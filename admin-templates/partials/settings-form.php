@@ -1,11 +1,8 @@
 <?php
 /**
- * Settings form partial.
+ * Settings form partial: domain, selector, the fixed canonicalisation, signing and data retention.
  *
- * Renders the configuration fields (domain, selector, enabled), the
- * fixed canonicalisation and the save button.
- *
- * Body wrapped in an immediately-invoked closure to scope locals.
+ * @var array<string, mixed> $data Page data from Settings::build_page_data().
  *
  * @package WPMail_DKIM_Sign
  */
@@ -16,7 +13,7 @@ defined( 'ABSPATH' ) || die();
 
 ( function ( array $data ): void {
 	printf( '<section class="wpdkm-section">' );
-	printf( '<h2>%s</h2>', esc_html__( 'Configuration', 'wpmail-dkim-sign' ) );
+	printf( '<h2>%s</h2>', esc_html_x( 'Configuration', 'settings section heading', 'wpmail-dkim-sign' ) );
 
 	printf(
 		'<form method="post" action="%s" class="wpdkm-form">',
@@ -32,14 +29,14 @@ defined( 'ABSPATH' ) || die();
 
 	printf( '<table class="form-table" role="presentation"><tbody>' );
 
-	/* Domain. */
+	// Domain.
 	printf(
 		'<tr><th scope="row"><label for="wpdkm-domain">%s</label></th><td>',
 		esc_html__( 'Signing domain', 'wpmail-dkim-sign' )
 	);
 	printf(
 		'<input type="text" id="wpdkm-domain" name="wpdkm_domain" class="regular-text" value="%s" required />',
-		esc_attr( $data['settings']['domain'] )
+		esc_attr( $data['settings'][ SETTING_DOMAIN ] )
 	);
 	printf(
 		'<p class="description">%s</p>',
@@ -47,14 +44,14 @@ defined( 'ABSPATH' ) || die();
 	);
 	printf( '</td></tr>' );
 
-	/* Selector. */
+	// Selector.
 	printf(
 		'<tr><th scope="row"><label for="wpdkm-selector">%s</label></th><td>',
-		esc_html__( 'Selector', 'wpmail-dkim-sign' )
+		esc_html_x( 'Selector', 'DKIM selector: the DNS label naming the key', 'wpmail-dkim-sign' )
 	);
 	printf(
 		'<input type="text" id="wpdkm-selector" name="wpdkm_selector" class="regular-text" value="%s" required />',
-		esc_attr( $data['settings']['selector'] )
+		esc_attr( $data['settings'][ SETTING_SELECTOR ] )
 	);
 	printf(
 		'<p class="description">%s</p>',
@@ -62,10 +59,10 @@ defined( 'ABSPATH' ) || die();
 	);
 	printf( '</td></tr>' );
 
-	/* Canonicalisation. */
+	// Canonicalisation.
 	printf(
 		'<tr><th scope="row">%s</th><td><code>%s</code>',
-		esc_html__( 'Canonicalisation', 'wpmail-dkim-sign' ),
+		esc_html_x( 'Canonicalisation', 'DKIM header and body canonicalization algorithm', 'wpmail-dkim-sign' ),
 		esc_html( $data['canonicalisation'] )
 	);
 	printf(
@@ -74,16 +71,15 @@ defined( 'ABSPATH' ) || die();
 	);
 	printf( '</td></tr>' );
 
-	/* Enabled. */
-	$enabled_attr = $data['settings']['enabled'] ? ' checked="checked"' : '';
+	// Enabled.
 	printf(
 		'<tr><th scope="row">%s</th><td>',
-		esc_html__( 'Signing', 'wpmail-dkim-sign' )
+		esc_html_x( 'Signing', 'DKIM signing of outbound email; settings row label', 'wpmail-dkim-sign' )
 	);
 	printf( '<label for="wpdkm-enabled">' );
 	printf(
 		'<input type="checkbox" id="wpdkm-enabled" name="wpdkm_enabled" value="1"%s />',
-		esc_attr( $enabled_attr )
+		checked( $data['settings'][ SETTING_ENABLED ], true, false )
 	);
 	printf( ' %s</label>', esc_html__( 'Enabled — sign outbound mail with DKIM', 'wpmail-dkim-sign' ) );
 	printf(
@@ -94,28 +90,25 @@ defined( 'ABSPATH' ) || die();
 
 	printf( '</tbody></table>' );
 
-	// Data retention sub-section. Same form, separate visual treatment because
-	// the checkbox is destructive and shouldn't be confused with day-to-day
-	// configuration.
+	// Data retention.
 	printf( '<h3 class="wpdkm-subheading">%s</h3>', esc_html__( 'Data retention', 'wpmail-dkim-sign' ) );
 
-	$remove_attr = ! empty( $data['settings']['remove_on_uninstall'] ) ? ' checked="checked"' : '';
 	printf( '<table class="form-table" role="presentation"><tbody>' );
-	printf( '<tr><th scope="row">%s</th><td>', esc_html__( 'On uninstall', 'wpmail-dkim-sign' ) );
+	printf( '<tr><th scope="row">%s</th><td>', esc_html_x( 'On uninstall', 'settings row label: what happens when the plugin is deleted', 'wpmail-dkim-sign' ) );
 	printf( '<label for="wpdkm-remove-on-uninstall">' );
 	printf(
 		'<input type="checkbox" id="wpdkm-remove-on-uninstall" name="wpdkm_remove_on_uninstall" value="1"%s />',
-		esc_attr( $remove_attr )
+		checked( $data['settings'][ SETTING_REMOVE_ON_UNINSTALL ], true, false )
 	);
 	printf( ' %s</label>', esc_html__( 'Remove all plugin data (settings and key pair) on uninstall', 'wpmail-dkim-sign' ) );
 	printf(
 		'<p class="description">%s</p>',
-		esc_html__( 'Deactivating the plugin never removes data. Deleting the plugin removes data only if this box is ticked. Leave unticked to preserve settings + key across reinstalls.', 'wpmail-dkim-sign' )
+		esc_html__( 'Deactivating the plugin never removes data. Deleting the plugin removes data only if this box is ticked. Leave it unticked to keep the settings and key across reinstalls.', 'wpmail-dkim-sign' )
 	);
 	printf( '</td></tr>' );
 	printf( '</tbody></table>' );
 
-	submit_button( __( 'Save settings', 'wpmail-dkim-sign' ) );
+	submit_button( _x( 'Save settings', 'button label', 'wpmail-dkim-sign' ) );
 
 	printf( '</form>' );
 	printf( '</section>' );

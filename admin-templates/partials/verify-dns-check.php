@@ -1,12 +1,10 @@
 <?php
 /**
- * Verify-tab: Check DNS Record partial.
+ * Verify tab: Check DNS record partial.
  *
- * Renders the Check DNS Record button and, when a recent check
- * exists in the transient, the structured result (match /
- * mismatch / nxdomain / parse_error / no_local_key).
+ * The Check DNS record form and, after a check, its result.
  *
- * Body wrapped in an immediately-invoked closure to scope locals.
+ * @var array<string, mixed> $data Page data from Settings::build_page_data().
  *
  * @package WPMail_DKIM_Sign
  */
@@ -19,37 +17,37 @@ defined( 'ABSPATH' ) || die();
 	$result = $data['dns_check_result'];
 
 	$status_text = array(
-		'match'                   => array(
+		DNS_MATCH                   => array(
 			'kind'  => 'good',
-			'label' => __( 'Match', 'wpmail-dkim-sign' ),
+			'label' => _x( 'Match', 'DNS check result: published key equals the local key', 'wpmail-dkim-sign' ),
 			'body'  => __( 'The published p= value matches the locally-stored public key. DKIM verification at receivers should succeed (assuming the message body is not modified in transit).', 'wpmail-dkim-sign' ),
 		),
-		'mismatch'                => array(
+		DNS_MISMATCH                => array(
 			'kind'  => 'bad',
-			'label' => __( 'Mismatch', 'wpmail-dkim-sign' ),
+			'label' => _x( 'Mismatch', 'DNS check result: published key differs from the local key', 'wpmail-dkim-sign' ),
 			'body'  => __( 'A DKIM record is published, but its p= value differs from the locally-stored public key. This typically means a key was regenerated locally without republishing the new DNS record, or the wrong record was published.', 'wpmail-dkim-sign' ),
 		),
-		'nxdomain'                => array(
+		DNS_NXDOMAIN                => array(
 			'kind'  => 'bad',
 			'label' => __( 'No record found', 'wpmail-dkim-sign' ),
 			'body'  => __( 'DNS reports no TXT record at this name. Either the record has not been published yet, propagation has not completed, or the wrong name was used.', 'wpmail-dkim-sign' ),
 		),
-		'parse_error'             => array(
+		DNS_PARSE_ERROR             => array(
 			'kind'  => 'bad',
 			'label' => __( 'Record present but unparseable', 'wpmail-dkim-sign' ),
 			'body'  => __( 'TXT records were returned at this name but none contained a valid v=DKIM1 / p= structure. Check the DNS provider for a malformed entry.', 'wpmail-dkim-sign' ),
 		),
-		'no_local_key'            => array(
+		DNS_NO_LOCAL_KEY            => array(
 			'kind'  => 'bad',
-			'label' => __( 'No local key', 'wpmail-dkim-sign' ),
+			'label' => _x( 'No local key', 'DNS check result: no key pair stored on this site', 'wpmail-dkim-sign' ),
 			'body'  => __( 'There is no key stored locally to compare against. Generate a key pair first.', 'wpmail-dkim-sign' ),
 		),
-		'doubled_zone'            => array(
+		DNS_DOUBLED_ZONE            => array(
 			'kind'  => 'bad',
 			'label' => __( 'Misconfigured DNS — zone appended twice', 'wpmail-dkim-sign' ),
 			'body'  => __( 'Your DNS provider has duplicated the zone in the record name. This usually happens when the full FQDN is pasted into the provider\'s "Host" or "Name" field, which then auto-appends the zone. Edit the Host field to omit the zone part — use just the "Host name (recommended)" value from the Setup tab.', 'wpmail-dkim-sign' ),
 		),
-		'missing_domainkey_label' => array(
+		DNS_MISSING_DOMAINKEY_LABEL => array(
 			'kind'  => 'bad',
 			'label' => __( 'Misconfigured DNS — missing _domainkey label', 'wpmail-dkim-sign' ),
 			'body'  => __( 'A TXT record exists, but the "_domainkey" subdomain is missing from the name. The DKIM record name must include "._domainkey." between the selector and the signing domain. Compare your DNS entry to the "Host name (recommended)" value on the Setup tab.', 'wpmail-dkim-sign' ),
@@ -72,13 +70,11 @@ defined( 'ABSPATH' ) || die();
 	);
 	printf( '</form>' );
 
-	if ( is_null( $result ) ) {
-		// No recent check — result panel hidden.
-	} else {
+	if ( ! is_null( $result ) ) {
 		$status = (string) ( $result['status'] ?? '' );
 		$entry  = $status_text[ $status ] ?? array(
 			'kind'  => 'bad',
-			'label' => __( 'Unknown status', 'wpmail-dkim-sign' ),
+			'label' => _x( 'Unknown status', 'DNS check result', 'wpmail-dkim-sign' ),
 			'body'  => '',
 		);
 
@@ -107,8 +103,6 @@ defined( 'ABSPATH' ) || die();
 
 		if ( ! empty( $result['detail'] ) ) {
 			printf( '<p class="description">%s</p>', esc_html( (string) $result['detail'] ) );
-		} else {
-			// No extra detail line for this result.
 		}
 
 		if ( ! empty( $result['misconfig_name'] ) ) {
@@ -117,18 +111,13 @@ defined( 'ABSPATH' ) || die();
 				esc_html__( 'Record actually found at:', 'wpmail-dkim-sign' ),
 				esc_html( (string) $result['misconfig_name'] )
 			);
-		} else {
-			// Not a misconfig status — no actually-found-at line.
 		}
 
-		if ( 'mismatch' === $status && ! empty( $result['published_b64'] ) ) {
+		if ( DNS_MISMATCH === $status && ! empty( $result['published_b64'] ) ) {
 			printf( '<details class="wpdkm-details"><summary>%s</summary>', esc_html__( 'Show published vs. local key', 'wpmail-dkim-sign' ) );
 			printf( '<p><strong>%s:</strong></p><pre class="wpdkm-headers">%s</pre>', esc_html__( 'Published p=', 'wpmail-dkim-sign' ), esc_html( (string) $result['published_b64'] ) );
-			$local_b64 = (string) get_plugin()->get_keypair()->get_public_dkim_value();
-			printf( '<p><strong>%s:</strong></p><pre class="wpdkm-headers">%s</pre>', esc_html__( 'Local key', 'wpmail-dkim-sign' ), esc_html( $local_b64 ) );
+			printf( '<p><strong>%s:</strong></p><pre class="wpdkm-headers">%s</pre>', esc_html_x( 'Local key', 'public key stored on this site', 'wpmail-dkim-sign' ), esc_html( $data['local_public_b64'] ) );
 			printf( '</details>' );
-		} else {
-			// No mismatch detail to show.
 		}
 
 		printf( '</div>' );

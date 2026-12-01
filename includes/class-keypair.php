@@ -1,15 +1,6 @@
 <?php
 /**
- * Keypair sub-service.
- *
- * Owns the RSA-2048 keypair lifecycle: generate, store, load, delete.
- * Storage is a single wp_options row with autoload disabled, since
- * the PEM material is ~3 KB and only needed during admin operations
- * and actual mail signing — not on every front-end request.
- *
- * Note: OPENSSL_KEYTYPE_RSA is referenced inline inside generate()
- * rather than as a constant, so that loading this file does not
- * fatal on hosts where ext-openssl is absent.
+ * Keypair service.
  *
  * @package WPMail_DKIM_Sign
  */
@@ -19,46 +10,30 @@ namespace WPMail_DKIM_Sign;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Keypair
- *
- * Handles RSA-2048 keypair generation and persistence. The settings
- * page in M3 will wire admin buttons to call the public methods
- * here (generate, regenerate, delete). Until that lands, the class
- * is exercised programmatically.
+ * Generates, stores, loads and deletes the RSA key pair, kept in one non-autoloaded option.
  *
  * @since 1.0.0
  */
 class Keypair {
 
 	/**
-	 * Request-scoped cache of the loaded key material.
-	 *
-	 * Populated on the first load() call within a request and
-	 * reused for the rest of that request — a WP request can send
-	 * many emails (Woo order: customer + admin + back-in-stock + …)
-	 * and re-querying wp_options + re-parsing the PEM per email is
-	 * wasteful. Never persists across requests, so regenerate
-	 * immediately takes effect on the next request.
+	 * Loaded key for this request; false until first read, null when none is usable.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @var array{private_pem: string, public_b64: string, created_at: string}|null
+	 * @var array{private_pem: string, public_b64: string, created_at: string}|null|false
 	 */
-	private static ?array $cache = null;
+	private array|null|false $cache = false;
 
 	/**
-	 * Generate a fresh RSA-2048 keypair and persist it.
-	 *
-	 * Any pre-existing key in wp_options is overwritten. Callers
-	 * confirming this with the user (regenerate flow) own the UI
-	 * confirmation; this method makes no decisions about consent.
+	 * Generate a new key pair and store it, replacing any existing one.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return bool True on success, false on OpenSSL failure.
+	 * @return bool True on success, false on an OpenSSL failure, which is logged.
 	 */
 	public function generate(): bool {
-		$result = false;
+		$is_generated = false;
 
 		$resource = openssl_pkey_new(
 			array(
@@ -68,97 +43,95 @@ class Keypair {
 		);
 
 		if ( false === $resource ) {
-			self::log_openssl_error( 'openssl_pkey_new failed' );
+			$this->log_openssl_error( 'openssl_pkey_new failed' );
 		} else {
 			$private_pem = '';
-			$exported    = openssl_pkey_export( $resource, $private_pem );
 
-			if ( false === $exported ) {
-				self::log_openssl_error( 'openssl_pkey_export failed' );
+			if ( false === openssl_pkey_export( $resource, $private_pem ) ) {
+				$this->log_openssl_error( 'openssl_pkey_export failed' );
 			} else {
 				$details = openssl_pkey_get_details( $resource );
 
 				if ( false === $details || empty( $details['key'] ) ) {
-					self::log_openssl_error( 'openssl_pkey_get_details failed' );
+					$this->log_openssl_error( 'openssl_pkey_get_details failed' );
 				} else {
-					$public_b64 = self::pem_to_base64( $details['key'] );
-					$this->store( $private_pem, $public_b64 );
-					$result = true;
+					$this->store( $private_pem, $this->pem_to_base64( $details['key'] ) );
+					$is_generated = true;
 				}
 			}
 		}
 
-		return $result;
+		return $is_generated;
 	}
 
 	/**
-	 * Persist the keypair to wp_options.
-	 *
-	 * Stored as a single row with autoload disabled. Note: the
-	 * third argument to update_option only influences the autoload
-	 * flag when the option is being *added* for the first time; on
-	 * subsequent updates the flag is preserved. Since we never
-	 * stored this option with autoload enabled in any prior plugin
-	 * version, the disabled flag set on first generate() carries
-	 * through.
+	 * Store the key pair, not autoloaded.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param string $private_pem PEM-encoded private key.
-	 * @param string $public_b64  Raw base64 public key (no PEM markers).
+	 * @param string $public_b64  Base64 public key without PEM markers.
 	 *
 	 * @return void
 	 */
 	private function store( string $private_pem, string $public_b64 ): void {
-		$data = array(
-			'private_pem' => $private_pem,
-			'public_b64'  => $public_b64,
-			'created_at'  => self::now_formatted(),
+		// The autoload argument only applies when the option is first added.
+		update_option(
+			OPT_KEYPAIR,
+			array(
+				'private_pem' => $private_pem,
+				'public_b64'  => $public_b64,
+				'created_at'  => get_formatted_now(),
+			),
+			false
 		);
-
-		update_option( OPT_KEYPAIR, $data, false );
-		self::$cache = $data;
 	}
 
 	/**
-	 * Load the stored keypair from wp_options.
-	 *
-	 * Returns the cached value if already loaded this request. If
-	 * the stored data is malformed or the private PEM no longer
-	 * parses (corrupted at rest, openssl removed, etc.), returns
-	 * null and logs the failure.
+	 * Load the stored key pair, or null when none is stored or the private key doesn't parse.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return array{private_pem: string, public_b64: string, created_at: string}|null
 	 */
 	public function load(): ?array {
-		if ( ! is_null( self::$cache ) ) {
-			// Use the cached value populated by an earlier call in this request.
-		} else {
+		if ( false === $this->cache ) {
 			$data = get_option( OPT_KEYPAIR, null );
 
-			if ( ! is_array( $data )
-				|| ! isset( $data['private_pem'], $data['public_b64'], $data['created_at'] ) ) {
-				// No stored key, or stored data is malformed — treat as absent.
-				self::$cache = null;
+			if ( ! is_array( $data ) || ! isset( $data['private_pem'], $data['public_b64'], $data['created_at'] ) ) {
+				$this->cache = null;
+			} elseif ( false === openssl_pkey_get_private( (string) $data['private_pem'] ) ) {
+				$this->log_openssl_error( 'stored private key failed to parse' );
+				$this->cache = null;
 			} else {
-				$parsed = openssl_pkey_get_private( $data['private_pem'] );
-
-				if ( false === $parsed ) {
-					self::log_openssl_error( 'stored private key failed to parse' );
-					self::$cache = null;
-				} else {
-					self::$cache = $data;
-				}
+				$this->cache = array(
+					'private_pem' => (string) $data['private_pem'],
+					'public_b64'  => (string) $data['public_b64'],
+					'created_at'  => (string) $data['created_at'],
+				);
 			}
 		}
 
-		return self::$cache;
+		return $this->cache;
 	}
 
 	/**
-	 * Check whether a usable key is currently stored.
+	 * Drop the loaded key when the key option is added, updated or deleted.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param mixed $option_name Name of the option that changed.
+	 *
+	 * @return void
+	 */
+	public function flush_cache( mixed $option_name ): void {
+		if ( OPT_KEYPAIR === $option_name ) {
+			$this->cache = false;
+		}
+	}
+
+	/**
+	 * Check whether a usable key is stored.
 	 *
 	 * @since 1.0.0
 	 *
@@ -169,9 +142,7 @@ class Keypair {
 	}
 
 	/**
-	 * Delete the stored keypair and clear the request-scoped cache.
-	 *
-	 * No-op (apart from cache clear) if no key was stored.
+	 * Delete the stored key pair.
 	 *
 	 * @since 1.0.0
 	 *
@@ -179,63 +150,44 @@ class Keypair {
 	 */
 	public function delete(): void {
 		delete_option( OPT_KEYPAIR );
-		self::$cache = null;
 	}
 
 	/**
-	 * Return the raw base64 public-key value for the DKIM `p=` field.
+	 * Get the base64 public key for the DKIM p= tag, or null when no key is stored.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return string|null Base64-encoded public key without PEM markers, or null if no key is stored.
+	 * @return string|null
 	 */
 	public function get_public_dkim_value(): ?string {
 		$loaded = $this->load();
-		$result = null;
 
-		if ( is_null( $loaded ) ) {
-			// No key stored — caller should treat as "key not yet generated".
-		} else {
-			$result = $loaded['public_b64'];
-		}
-
-		return $result;
+		return is_null( $loaded ) ? null : $loaded['public_b64'];
 	}
 
 	/**
-	 * Return the PEM-encoded private key for handing to PHPMailer.
+	 * Get the PEM-encoded private key, or null when no key is stored.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return string|null PEM-encoded private key, or null if no key is stored.
+	 * @return string|null
 	 */
 	public function get_private_pem(): ?string {
 		$loaded = $this->load();
-		$result = null;
 
-		if ( is_null( $loaded ) ) {
-			// No key stored.
-		} else {
-			$result = $loaded['private_pem'];
-		}
-
-		return $result;
+		return is_null( $loaded ) ? null : $loaded['private_pem'];
 	}
 
 	/**
-	 * Build the DKIM DNS TXT-record fields for display in the admin UI.
+	 * Build the DNS TXT record fields for the admin UI, or null when no key is stored.
 	 *
-	 * Returns the full FQDN, the host portion (FQDN minus zone suffix —
-	 * what most DNS provider UIs actually want in the "Host" field), the
-	 * full single-string value, and the chunked-255 form for older
-	 * providers. When the zone is unknown, host_name is null and callers
-	 * should display only the FQDN.
+	 * The host name is the record name without the zone, or null when the zone is unknown.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string      $selector DKIM selector (DNS-label).
+	 * @param string      $selector DKIM selector.
 	 * @param string      $domain   Signing domain.
-	 * @param string|null $zone     Authoritative DNS zone (e.g. example.com), or null.
+	 * @param string|null $zone     Authoritative DNS zone, or null.
 	 *
 	 * @return array{name: string, host_name: string|null, value_full: string, value_chunked: string}|null
 	 */
@@ -243,9 +195,7 @@ class Keypair {
 		$public_b64 = $this->get_public_dkim_value();
 		$result     = null;
 
-		if ( is_null( $public_b64 ) ) {
-			// No key stored yet — caller shows the "generate first" prompt instead.
-		} else {
+		if ( ! is_null( $public_b64 ) ) {
 			$full_name  = $selector . '._domainkey.' . $domain;
 			$value_full = 'v=DKIM1; k=rsa; p=' . $public_b64;
 
@@ -253,7 +203,7 @@ class Keypair {
 				'name'          => $full_name,
 				'host_name'     => derive_host_name( $full_name, $zone ),
 				'value_full'    => $value_full,
-				'value_chunked' => self::chunk_quoted_strings( $value_full, 255 ),
+				'value_chunked' => $this->chunk_quoted_strings( $value_full, TXT_CHUNK_LENGTH ),
 			);
 		}
 
@@ -261,75 +211,55 @@ class Keypair {
 	}
 
 	/**
-	 * Strip PEM headers and whitespace from a PEM-encoded public key.
+	 * Strip the PEM markers and whitespace from a PEM-encoded key.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $pem PEM-encoded key material.
+	 * @param string $pem PEM-encoded key.
 	 *
-	 * @return string Raw base64 with no headers or newlines.
+	 * @return string
 	 */
-	private static function pem_to_base64( string $pem ): string {
+	private function pem_to_base64( string $pem ): string {
 		return (string) preg_replace( '/-----[A-Z ]+-----|\s+/', '', $pem );
 	}
 
 	/**
-	 * Split a long string into quoted N-character substrings joined by spaces.
-	 *
-	 * The form some DNS providers require when entering a single
-	 * logical TXT record whose value exceeds the 255-byte
-	 * single-string limit imposed by RFC 1035.
+	 * Split a string into quoted chunks of at most $chunk_size characters, joined by spaces.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param string $value      Full record value.
-	 * @param int    $chunk_size Maximum length of each quoted chunk.
+	 * @param int    $chunk_size Maximum length of each chunk.
 	 *
 	 * @return string
 	 */
-	private static function chunk_quoted_strings( string $value, int $chunk_size ): string {
-		$chunks = str_split( $value, $chunk_size );
-		$quoted = array();
-
-		foreach ( $chunks as $chunk ) {
-			$quoted[] = '"' . $chunk . '"';
-		}
+	private function chunk_quoted_strings( string $value, int $chunk_size ): string {
+		$quoted = array_map(
+			static fn( string $chunk ): string => '"' . $chunk . '"',
+			str_split( $value, $chunk_size )
+		);
 
 		return implode( ' ', $quoted );
 	}
 
 	/**
-	 * Return the current time as a human-readable string in the
-	 * site's configured timezone.
+	 * Log an OpenSSL failure with every message in OpenSSL's error queue.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return string
-	 */
-	private static function now_formatted(): string {
-		$now = new \DateTime( 'now', wp_timezone() );
-		return $now->format( DATE_FORMAT );
-	}
-
-	/**
-	 * Send an OpenSSL failure message to the PHP error log.
-	 *
-	 * Hard failures (key generation, key parsing) are logged
-	 * unconditionally so site owners can find them without enabling
-	 * WP_DEBUG_LOG specifically. Skip-decisions in Signer (M5) will
-	 * use a debug-only logger separately.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $context Short description of where the failure occurred.
+	 * @param string $context Which operation failed.
 	 *
 	 * @return void
 	 */
-	private static function log_openssl_error( string $context ): void {
-		$detail  = (string) openssl_error_string();
-		$message = sprintf( 'wpmail-dkim-sign: %s — %s', $context, $detail );
+	private function log_openssl_error( string $context ): void {
+		// OpenSSL queues errors from earlier calls too, oldest first; drain it so none leak into later logs.
+		$details       = array();
+		$openssl_error = openssl_error_string();
+		while ( false !== $openssl_error ) {
+			$details[]     = $openssl_error;
+			$openssl_error = openssl_error_string();
+		}
 
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Hard-failure log for OpenSSL operations.
-		error_log( $message );
+		log_error( sprintf( '%s: %s', $context, empty( $details ) ? 'no OpenSSL error reported' : implode( '; ', $details ) ) );
 	}
 }

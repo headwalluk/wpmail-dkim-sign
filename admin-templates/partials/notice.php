@@ -2,10 +2,9 @@
 /**
  * Admin notice partial.
  *
- * Reads $data['notice'] (a NOTICE_* identifier string passed via
- * query arg) and renders a WordPress-style notice block.
+ * Renders the notice named by $data['notice'], a NOTICE_* value from the query string.
  *
- * Body wrapped in an immediately-invoked closure to scope locals.
+ * @var array<string, mixed> $data Page data from Settings::build_page_data().
  *
  * @package WPMail_DKIM_Sign
  */
@@ -58,9 +57,8 @@ defined( 'ABSPATH' ) || die();
 		),
 	);
 
-	if ( ! isset( $notice_map[ $data['notice'] ] ) ) {
-		// Unknown notice identifier — render nothing rather than expose internal state.
-	} else {
+	// An unknown value renders nothing.
+	if ( isset( $notice_map[ $data['notice'] ] ) ) {
 		$entry = $notice_map[ $data['notice'] ];
 		printf(
 			'<div class="notice notice-%s is-dismissible"><p>%s</p></div>',

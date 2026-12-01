@@ -1,10 +1,6 @@
 <?php
 /**
- * Signer sub-service.
- *
- * Hooks phpmailer_init to set the DKIM_* properties on PHPMailer
- * before the message is sent, so PHPMailer's preSend() emits a
- * DKIM-Signature header.
+ * Signer service.
  *
  * @package WPMail_DKIM_Sign
  */
@@ -16,230 +12,160 @@ use PHPMailer\PHPMailer\PHPMailer;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Signer
+ * Sets PHPMailer's DKIM properties at phpmailer_init when every pre-flight check passes.
  *
- * Decides whether and how to sign a given PHPMailer message, then
- * applies the DKIM_* configuration. The actual signing work is
- * performed by PHPMailer's preSend() once these properties are
- * set — we do not implement the DKIM algorithm ourselves.
+ * PHPMailer's preSend() does the signing. See docs/how-it-works.md for the checks.
  *
  * @since 1.0.0
  */
 class Signer {
 
 	/**
-	 * Skip reason recorded by the most recent sign() invocation in
-	 * this request, or null if the message was signed.
-	 *
-	 * Read by Verifier when assembling the test-email diagnostic so
-	 * the user sees *why* a test send was left unsigned without
-	 * having to enable WP_DEBUG_LOG.
+	 * Why the last sign() call left its message unsigned, or null if it signed it.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @var string|null
+	 * @var array{code: string, from_domain: string, signing_domain: string}|null
 	 */
-	private static ?string $last_skip_reason = null;
+	private ?array $last_skip = null;
 
 	/**
-	 * Return the skip reason from the most recent sign() invocation, or null.
+	 * Get the SKIP_* code from the last sign() call, or null if it signed its message.
 	 *
-	 * @since 1.0.0
+	 * @since 1.2.0
 	 *
 	 * @return string|null
 	 */
-	public static function get_last_skip_reason(): ?string {
-		return self::$last_skip_reason;
+	public function get_last_skip_code(): ?string {
+		return is_null( $this->last_skip ) ? null : $this->last_skip['code'];
 	}
 
 	/**
-	 * Apply DKIM configuration to a PHPMailer instance, when all pre-flight checks pass.
+	 * Get a translated explanation of why the last sign() call skipped, or null if it signed.
 	 *
-	 * On any failed pre-flight check, the message is left untouched
-	 * and the reason is logged at debug level (gated on WP_DEBUG).
+	 * @since 1.2.0
+	 *
+	 * @return string|null
+	 */
+	public function get_last_skip_message(): ?string {
+		return is_null( $this->last_skip )
+			? null
+			: describe_skip( $this->last_skip['code'], $this->last_skip['from_domain'], $this->last_skip['signing_domain'] );
+	}
+
+	/**
+	 * Apply the DKIM configuration to a message, or leave it unsigned and record why.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param mixed $phpmailer PHPMailer instance, passed by reference by WP core.
+	 * @param mixed $phpmailer PHPMailer instance, passed by reference by core.
 	 *
 	 * @return void
 	 */
 	public function sign( mixed $phpmailer ): void {
-		self::$last_skip_reason = null;
+		$this->last_skip = null;
 
 		if ( ! ( $phpmailer instanceof PHPMailer ) ) {
-			$skip_reason = 'phpmailer_init passed something other than a PHPMailer instance';
+			$skip = $this->make_skip( SKIP_NOT_PHPMAILER );
 		} else {
-			$skip_reason = self::should_skip( $phpmailer );
+			$skip = $this->check_preflight( $phpmailer );
 		}
 
-		if ( is_null( $skip_reason ) ) {
+		if ( is_null( $skip ) ) {
 			$this->apply_dkim_config( $phpmailer );
 		} else {
-			self::$last_skip_reason = $skip_reason;
-			self::log_skip( $skip_reason );
-		}
-	}
-
-	/**
-	 * Run all pre-flight checks in order. Returns null to proceed
-	 * with signing, or a short string explaining why this message
-	 * should be left unsigned.
-	 *
-	 * Checks run in cheapest-first order so that the common
-	 * "plugin disabled" no-op exits without touching the database.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param PHPMailer $phpmailer PHPMailer instance.
-	 *
-	 * @return string|null
-	 */
-	private static function should_skip( PHPMailer $phpmailer ): ?string {
-		$result = self::check_enabled();
-
-		if ( is_null( $result ) ) {
-			$result = self::check_key_present();
-		} else {
-			// Earlier check already failed; later checks are skipped.
-		}
-
-		if ( is_null( $result ) ) {
-			$result = self::check_no_existing_dkim( $phpmailer );
-		} else {
-			// Earlier check already failed.
-		}
-
-		if ( is_null( $result ) ) {
-			$result = self::check_from_matches( $phpmailer );
-		} else {
-			// Earlier check already failed.
-		}
-
-		return $result;
-	}
-
-	/**
-	 * Pre-flight check 1: plugin is enabled in settings.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return string|null Null to proceed; skip-reason string otherwise.
-	 */
-	private static function check_enabled(): ?string {
-		$enabled = (bool) filter_var(
-			get_plugin()->get_settings()->get( 'enabled' ),
-			FILTER_VALIDATE_BOOLEAN
-		);
-
-		return $enabled ? null : 'plugin disabled in settings';
-	}
-
-	/**
-	 * Pre-flight check 2: a stored key exists and loads cleanly.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return string|null
-	 */
-	private static function check_key_present(): ?string {
-		return is_null( get_plugin()->get_keypair()->load() )
-			? 'no usable key stored'
-			: null;
-	}
-
-	/**
-	 * Pre-flight check 3: PHPMailer's DKIM_domain is not already set.
-	 *
-	 * If another plugin (e.g. WP Mail SMTP's DKIM feature) has
-	 * already configured signing, we step aside — first-write wins,
-	 * and overriding an existing signer is a fast path to two
-	 * mis-aligned signatures.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param PHPMailer $phpmailer PHPMailer instance.
-	 *
-	 * @return string|null
-	 */
-	private static function check_no_existing_dkim( PHPMailer $phpmailer ): ?string {
-		return empty( $phpmailer->DKIM_domain )
-			? null
-			: 'PHPMailer DKIM_domain already set — another plugin is signing';
-	}
-
-	/**
-	 * Pre-flight check 4: From: header domain matches configured d=.
-	 *
-	 * A mismatch means signing would produce a misaligned d= and
-	 * the message would fail DMARC alignment at the receiver —
-	 * worse than leaving it unsigned.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param PHPMailer $phpmailer PHPMailer instance.
-	 *
-	 * @return string|null
-	 */
-	private static function check_from_matches( PHPMailer $phpmailer ): ?string {
-		$from_domain = self::extract_from_domain( $phpmailer );
-		$configured  = strtolower( (string) get_plugin()->get_settings()->get( 'domain' ) );
-
-		$result = null;
-		if ( is_null( $from_domain ) ) {
-			$result = 'could not parse From: domain';
-		} elseif ( $from_domain !== $configured ) {
-			$result = sprintf(
-				'From: domain %s does not match configured d=%s',
-				$from_domain,
-				$configured
+			$this->last_skip = $skip;
+			log_debug(
+				sprintf(
+					'skipped signing: %s (From: domain "%s", d=%s)',
+					$skip['code'],
+					$skip['from_domain'],
+					$skip['signing_domain']
+				)
 			);
-		} else {
-			// From: matches configured signing domain.
 		}
-
-		return $result;
 	}
 
 	/**
-	 * Parse the domain part of PHPMailer's From property.
-	 *
-	 * PHPMailer's From property is the bare email address (display
-	 * names are tracked separately in FromName), so a simple
-	 * split-on-@ suffices.
+	 * Run the pre-flight checks cheapest first, returning the first failure or null.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param PHPMailer $phpmailer PHPMailer instance.
 	 *
-	 * @return string|null Lowercased domain, or null if From is missing or unparseable.
+	 * @return array{code: string, from_domain: string, signing_domain: string}|null
 	 */
-	private static function extract_from_domain( PHPMailer $phpmailer ): ?string {
-		$from   = trim( (string) ( $phpmailer->From ?? '' ) );
-		$result = null;
+	private function check_preflight( PHPMailer $phpmailer ): ?array {
+		$plugin   = Plugin::instance();
+		$settings = $plugin->get_settings();
+		$skip     = null;
 
-		if ( '' === $from ) {
-			// No From: set on the message.
+		if ( ! $settings->get_bool( SETTING_ENABLED ) ) {
+			$skip = $this->make_skip( SKIP_DISABLED );
+		} elseif ( ! $plugin->get_keypair()->has_key() ) {
+			$skip = $this->make_skip( SKIP_NO_KEY );
+		} elseif ( ! empty( $phpmailer->DKIM_domain ) ) {
+			// Another plugin has set up signing first; a second signature would not align.
+			$skip = $this->make_skip( SKIP_ALREADY_SIGNED );
 		} else {
-			$at = strrpos( $from, '@' );
-			if ( false === $at ) {
-				// Malformed address with no @ separator.
+			$from_domain    = $this->extract_from_domain( $phpmailer );
+			$signing_domain = $settings->get_string( SETTING_DOMAIN );
+
+			if ( is_null( $from_domain ) ) {
+				$skip = $this->make_skip( SKIP_FROM_UNPARSEABLE );
+			} elseif ( $from_domain !== $signing_domain ) {
+				// A misaligned d= fails DMARC, which is worse than no signature.
+				$skip = $this->make_skip( SKIP_FROM_MISMATCH, $from_domain, $signing_domain );
 			} else {
-				$result = strtolower( substr( $from, $at + 1 ) );
+				// Every check passed.
 			}
 		}
 
-		return $result;
+		return $skip;
 	}
 
 	/**
-	 * Apply the DKIM_* configuration to the PHPMailer instance.
+	 * Build a skip record.
 	 *
-	 * Assumes all pre-flight checks have passed — the key is loaded
-	 * and the configured settings are present. Sets the private key
-	 * via DKIM_private_string (the in-memory PEM variant) rather
-	 * than DKIM_private (the file-path variant) so the key never
-	 * touches disk.
+	 * @since 1.2.0
+	 *
+	 * @param string $code           A SKIP_* code.
+	 * @param string $from_domain    The message's From: domain, when relevant.
+	 * @param string $signing_domain The configured signing domain, when relevant.
+	 *
+	 * @return array{code: string, from_domain: string, signing_domain: string}
+	 */
+	private function make_skip( string $code, string $from_domain = '', string $signing_domain = '' ): array {
+		return array(
+			'code'           => $code,
+			'from_domain'    => $from_domain,
+			'signing_domain' => $signing_domain,
+		);
+	}
+
+	/**
+	 * Get the lowercased domain of PHPMailer's From address, which holds no display name.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param PHPMailer $phpmailer PHPMailer instance.
+	 *
+	 * @return string|null Null when From is empty or has no "@".
+	 */
+	private function extract_from_domain( PHPMailer $phpmailer ): ?string {
+		$from        = trim( (string) $phpmailer->From );
+		$at_position = strrpos( $from, '@' );
+		$from_domain = null;
+
+		if ( false !== $at_position ) {
+			$from_domain = strtolower( substr( $from, $at_position + 1 ) );
+		}
+
+		return $from_domain;
+	}
+
+	/**
+	 * Set the DKIM properties, passing the key as an in-memory PEM, never a file path.
 	 *
 	 * @since 1.0.0
 	 *
@@ -248,37 +174,14 @@ class Signer {
 	 * @return void
 	 */
 	private function apply_dkim_config( PHPMailer $phpmailer ): void {
-		$settings = get_plugin()->get_settings();
-		$loaded   = get_plugin()->get_keypair()->load();
+		$plugin   = Plugin::instance();
+		$settings = $plugin->get_settings();
 
-		$phpmailer->DKIM_domain           = (string) $settings->get( 'domain' );
-		$phpmailer->DKIM_selector         = (string) $settings->get( 'selector' );
-		$phpmailer->DKIM_private_string   = $loaded['private_pem'];
+		$phpmailer->DKIM_domain           = $settings->get_string( SETTING_DOMAIN );
+		$phpmailer->DKIM_selector         = $settings->get_string( SETTING_SELECTOR );
+		$phpmailer->DKIM_private_string   = (string) $plugin->get_keypair()->get_private_pem();
 		$phpmailer->DKIM_identity         = '';
 		$phpmailer->DKIM_passphrase       = '';
 		$phpmailer->DKIM_copyHeaderFields = false;
-	}
-
-	/**
-	 * Log a debug-level skip reason.
-	 *
-	 * Gated on WP_DEBUG so production sites do not accumulate log
-	 * noise during normal operation. Hard failures (e.g. a stored
-	 * key that fails to parse) are logged unconditionally by
-	 * Keypair separately.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $reason Short skip-reason text.
-	 *
-	 * @return void
-	 */
-	private static function log_skip( string $reason ): void {
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug-only log gated on WP_DEBUG.
-			error_log( 'wpmail-dkim-sign: skipped signing — ' . $reason );
-		} else {
-			// WP_DEBUG off — stay silent in production.
-		}
 	}
 }

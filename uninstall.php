@@ -1,29 +1,42 @@
 <?php
 /**
- * Plugin uninstall handler.
+ * Uninstaller.
  *
- * Removes plugin data from the database only when the user has
- * explicitly opted in via the "Remove all data on uninstall"
- * checkbox in the settings page. Deactivation alone never removes
- * data — uninstall (deletion) does, and even then only on opt-in.
- *
- * This file runs in a separate request from the rest of the plugin.
- * Only the updater class is loaded, for its cache helper, so option
- * keys are written as string literals rather than namespaced constants.
+ * Runs when the plugin is deleted, not on deactivation. Deletes nothing unless
+ * "Remove all plugin data on uninstall" is ticked.
  *
  * @package WPMail_DKIM_Sign
  */
 
+namespace WPMail_DKIM_Sign;
+
 defined( 'WP_UNINSTALL_PLUGIN' ) || die();
 
+require_once __DIR__ . '/constants.php';
+require_once __DIR__ . '/functions-private.php';
 require_once __DIR__ . '/includes/class-github-updater.php';
 
-$wpdkm_settings = get_option( 'wpdkm_settings', array() );
+$wpdkm_settings = get_option( OPT_SETTINGS, array() );
 
-if ( ! empty( $wpdkm_settings['remove_on_uninstall'] ) ) {
-	delete_option( 'wpdkm_settings' );
-	delete_option( 'wpdkm_keypair' );
-	\WPMail_DKIM_Sign\Github_Updater::delete_cache( basename( __DIR__ ) );
-} else {
-	// User did not opt in to data removal — leave options in place.
+$wpdkm_remove_data = is_array( $wpdkm_settings )
+	&& (bool) filter_var( $wpdkm_settings[ SETTING_REMOVE_ON_UNINSTALL ] ?? false, FILTER_VALIDATE_BOOLEAN );
+
+if ( $wpdkm_remove_data ) {
+	global $wpdb;
+
+	// Found by prefix, so options from older versions go too.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off prefix lookup at uninstall; there is no API for it.
+	$wpdkm_option_names = $wpdb->get_col(
+		$wpdb->prepare(
+			"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+			$wpdb->esc_like( OPTION_PREFIX ) . '%'
+		)
+	);
+
+	foreach ( $wpdkm_option_names as $wpdkm_option_name ) {
+		delete_option( $wpdkm_option_name );
+	}
+
+	delete_transients_by_prefix( array( TRANSIENT_CAPTURE_PREFIX, TRANSIENT_DNS_CHECK_PREFIX, TRANSIENT_ZONE_PREFIX ) );
+	Github_Updater::delete_cache( basename( __DIR__ ) );
 }

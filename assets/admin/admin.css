@@ -145,3 +145,8 @@
 .wpdkm-copy-block.wpdkm-recommended textarea {
 	background: #fff;
 }
+
+.wpdkm-offscreen {
+	position: absolute;
+	inset-inline-start: -9999px;
+}
