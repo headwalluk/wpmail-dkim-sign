@@ -21,13 +21,13 @@ defined( 'ABSPATH' ) || die();
 class Verifier {
 
 	/**
-	 * True only while run_test_send() is waiting for capture_headers() to fire.
+	 * What the hooks saw during a test send, or null outside one.
 	 *
-	 * @since 1.0.0
+	 * @since 1.2.0
 	 *
-	 * @var bool
+	 * @var array{has_hook_fired: bool, skip_reason: string|null, error: string|null}|null
 	 */
-	private bool $is_capturing = false;
+	private ?array $capture = null;
 
 	/**
 	 * Handle the Send test email form.
@@ -81,40 +81,71 @@ class Verifier {
 			sprintf( 'From: %s <%s@%s>', PLUGIN_NAME, TEST_SENDER_LOCAL_PART, $domain ),
 		);
 
-		delete_transient( $this->get_test_transient_key() );
-
-		// Added only for this send, and removed straight after.
-		$this->is_capturing = true;
-		add_action( 'phpmailer_init', array( $this, 'capture_headers' ), CAPTURE_PRIORITY, 1 );
-
-		$was_accepted = wp_mail( $recipient, $subject, $body, $headers );
-
-		remove_action( 'phpmailer_init', array( $this, 'capture_headers' ), CAPTURE_PRIORITY );
-		$this->is_capturing = false;
-
-		$captured = get_transient( $this->get_test_transient_key() );
-
-		if ( ! is_array( $captured ) ) {
-			$captured = array(
-				'headers'        => '',
-				'dkim_signature' => null,
-				'skip_reason'    => describe_skip( SKIP_HOOK_DID_NOT_FIRE ),
-			);
-		}
-
-		$captured['sent_at']          = get_formatted_now();
-		$captured['recipient']        = $recipient;
-		$captured['wp_mail_returned'] = (bool) $was_accepted;
+		$captured              = $this->send_test_message( $recipient, $subject, $body, $headers );
+		$captured['sent_at']   = get_formatted_now();
+		$captured['recipient'] = $recipient;
 
 		set_transient( $this->get_test_transient_key(), $captured, VERIFY_RESULT_TTL );
 
-		redirect_to_settings( $was_accepted ? NOTICE_TEST_SENT : NOTICE_TEST_FAILED, TAB_VERIFY );
+		redirect_to_settings( $captured['wp_mail_returned'] ? NOTICE_TEST_SENT : NOTICE_TEST_FAILED, TAB_VERIFY );
 	}
 
 	/**
-	 * Record the test message's headers after Signer has run, once per test send.
+	 * Send a message through wp_mail() and report the headers it was actually sent with.
 	 *
-	 * Calls preSend() so PHPMailer builds the signed headers before they are read.
+	 * Reads the shared PHPMailer after the send, so the headers are the sent ones, not a
+	 * second preparation with a different Message-ID and signature.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string   $recipient Recipient address.
+	 * @param string   $subject   Subject.
+	 * @param string   $body      Plain-text body.
+	 * @param string[] $headers   Extra headers.
+	 *
+	 * @return array{headers: string, dkim_signature: string|null, skip_reason: string|null, error: string|null, wp_mail_returned: bool}
+	 */
+	public function send_test_message( string $recipient, string $subject, string $body, array $headers ): array {
+		global $phpmailer;
+
+		// Added only for this send, and removed straight after.
+		$this->capture = array(
+			'has_hook_fired' => false,
+			'skip_reason'    => null,
+			'error'          => null,
+		);
+		add_action( 'phpmailer_init', array( $this, 'capture_headers' ), CAPTURE_PRIORITY, 1 );
+		add_action( 'wp_mail_failed', array( $this, 'capture_mail_error' ) );
+
+		$was_accepted = (bool) wp_mail( $recipient, $subject, $body, $headers );
+
+		remove_action( 'phpmailer_init', array( $this, 'capture_headers' ), CAPTURE_PRIORITY );
+		remove_action( 'wp_mail_failed', array( $this, 'capture_mail_error' ) );
+		$capture       = $this->capture;
+		$this->capture = null;
+
+		$headers_block = '';
+		if ( $capture['has_hook_fired'] && $phpmailer instanceof PHPMailer ) {
+			$headers_block = $this->extract_header_block( (string) $phpmailer->getSentMIMEMessage() );
+		}
+
+		if ( ! is_null( $capture['error'] ) ) {
+			log_error( 'Verifier: test email failed: ' . $capture['error'] );
+		}
+
+		return array(
+			'headers'          => $headers_block,
+			'dkim_signature'   => $this->extract_dkim_signature( $headers_block ),
+			'skip_reason'      => $capture['has_hook_fired'] ? $capture['skip_reason'] : describe_skip( SKIP_HOOK_DID_NOT_FIRE ),
+			'error'            => $capture['error'],
+			'wp_mail_returned' => $was_accepted,
+		);
+	}
+
+	/**
+	 * Note, during a test send, that phpmailer_init ran and why Signer skipped, if it did.
+	 *
+	 * Runs at CAPTURE_PRIORITY, after Signer.
 	 *
 	 * @since 1.0.0
 	 *
@@ -123,40 +154,42 @@ class Verifier {
 	 * @return void
 	 */
 	public function capture_headers( mixed $phpmailer ): void {
-		if ( ! $this->is_capturing ) {
-			// Not in a test send.
-		} elseif ( ! ( $phpmailer instanceof PHPMailer ) ) {
-			// Nothing to capture; run_test_send() records the stub result.
-			$this->is_capturing = false;
-		} else {
-			$this->is_capturing = false;
-
-			$headers_block = '';
-			$mime          = '';
-
-			try {
-				$phpmailer->preSend();
-				$mime = (string) $phpmailer->getSentMIMEMessage();
-			} catch ( \Throwable $exception ) {
-				$headers_block = sprintf( 'preSend exception: %s', $exception->getMessage() );
-				log_error( 'Verifier: test email ' . $headers_block );
-			}
-
-			if ( '' === $headers_block && '' !== $mime ) {
-				$blank_line_position = strpos( $mime, "\r\n\r\n" );
-				$headers_block       = false === $blank_line_position ? $mime : substr( $mime, 0, $blank_line_position );
-			}
-
-			set_transient(
-				$this->get_test_transient_key(),
-				array(
-					'headers'        => $headers_block,
-					'dkim_signature' => $this->extract_dkim_signature( $headers_block ),
-					'skip_reason'    => Plugin::instance()->get_signer()->get_last_skip_message(),
-				),
-				VERIFY_RESULT_TTL
-			);
+		if ( ! is_null( $this->capture ) && $phpmailer instanceof PHPMailer ) {
+			$this->capture['has_hook_fired'] = true;
+			$this->capture['skip_reason']    = Plugin::instance()->get_signer()->get_last_skip_message();
 		}
+	}
+
+	/**
+	 * Note, during a test send, the error wp_mail() reported.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param mixed $error WP_Error from wp_mail_failed.
+	 *
+	 * @return void
+	 */
+	public function capture_mail_error( mixed $error ): void {
+		if ( ! is_null( $this->capture ) && $error instanceof \WP_Error ) {
+			$this->capture['error'] = $error->get_error_message();
+		}
+	}
+
+	/**
+	 * Get the header block of a MIME message, whichever line ending the transport used.
+	 *
+	 * PHPMailer uses LF for the mail and sendmail transports outside Windows, CRLF otherwise.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $mime Full MIME message.
+	 *
+	 * @return string
+	 */
+	private function extract_header_block( string $mime ): string {
+		$parts = preg_split( '/\r?\n\r?\n/', $mime, 2 );
+
+		return is_array( $parts ) ? (string) $parts[0] : '';
 	}
 
 	/**
@@ -436,15 +469,15 @@ class Verifier {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $headers_block CRLF-separated header block.
+	 * @param string $headers_block Header block, with CRLF or LF line endings.
 	 *
 	 * @return string|null
 	 */
 	private function extract_dkim_signature( string $headers_block ): ?string {
 		$result = null;
 
-		if ( 1 === preg_match( '/^DKIM-Signature:\s*(.+?)(?=\r\n[A-Za-z!-9;-~]+:|\z)/sm', $headers_block, $matches ) ) {
-			$result = trim( (string) preg_replace( '/\r\n\s+/', ' ', $matches[1] ) );
+		if ( 1 === preg_match( '/^DKIM-Signature:\s*(.+?)(?=\r?\n[A-Za-z!-9;-~]+:|\z)/sm', $headers_block, $matches ) ) {
+			$result = trim( (string) preg_replace( '/\r?\n\s+/', ' ', $matches[1] ) );
 		}
 
 		return $result;

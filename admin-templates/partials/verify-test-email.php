@@ -73,8 +73,15 @@ defined( 'ABSPATH' ) || die();
 			esc_html__( 'wp_mail() returned', 'wpmail-dkim-sign' ),
 			! empty( $result['wp_mail_returned'] )
 				? esc_html_x( 'true', 'return value of wp_mail()', 'wpmail-dkim-sign' )
-				: esc_html__( 'false (delivery failed at the SMTP layer; headers captured before send)', 'wpmail-dkim-sign' )
+				: esc_html__( 'false (the message was prepared but not delivered)', 'wpmail-dkim-sign' )
 		);
+		if ( ! empty( $result['error'] ) ) {
+			printf(
+				'<li><strong>%s:</strong> %s</li>',
+				esc_html_x( 'Error', 'message wp_mail() reported when sending failed', 'wpmail-dkim-sign' ),
+				esc_html( (string) $result['error'] )
+			);
+		}
 		printf( '</ul>' );
 
 		if ( ! empty( $result['dkim_signature'] ) ) {
