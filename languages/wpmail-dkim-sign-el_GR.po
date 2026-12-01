@@ -19,74 +19,52 @@ msgstr ""
 msgid "WP Mail DKIM Sign"
 msgstr "WP Mail DKIM Sign"
 
-#. Description of the plugin
-#: wpmail-dkim-sign.php
-msgid "DKIM-signs outbound wp_mail() messages at the WordPress layer, so the DKIM-Signature header is attached before the message leaves the site for the upstream MTA. RSA-2048, single signing domain."
-msgstr "Το DKIM υπογράφει τα εξερχόμενα μηνύματα της συνάρτησης wp_mail() στο επίπεδο του WordPress, οπότε η κεφαλίδα DKIM-Signature προστίθεται πριν το μήνυμα αποσταλεί από τον ιστότοπο στον ανάντη MTA. RSA-2048, μοναδικός τομέας υπογραφής."
-
-#: admin-templates/partials/dns-record.php:28
+#: admin-templates/partials/dns-record.php:21
 msgid "DNS TXT record"
 msgstr "Εγγραφή TXT του DNS"
 
-#: admin-templates/partials/dns-record.php:31
+#: admin-templates/partials/dns-record.php:24
 msgid "Publish the following TXT record at your DNS provider. Propagation typically takes a few minutes but can be up to 24 hours."
 msgstr "Δημοσιεύστε την παρακάτω εγγραφή TXT στον πάροχο DNS σας. Η διάδοση διαρκεί συνήθως λίγα λεπτά, αλλά μπορεί να φτάσει και τις 24 ώρες."
 
-#: admin-templates/partials/dns-record.php:37
-msgid "Record type"
-msgstr "Τύπος εγγραφής"
-
-#: admin-templates/partials/dns-record.php:42
+#: admin-templates/partials/dns-record.php:35
 msgid "Host name (recommended)"
 msgstr "Όνομα διακομιστή (συνιστάται)"
 
-#: admin-templates/partials/dns-record.php:45
+#: admin-templates/partials/dns-record.php:38
 msgid "Most DNS provider UIs have a \"Host\" or \"Name\" field that automatically appends your zone. Paste just this part into that field."
 msgstr "Τα περισσότερα περιβάλλοντα χρήστη παρόχων DNS διαθέτουν ένα πεδίο «Host» ή «Name» στο οποίο προστίθεται αυτόματα η ζώνη σας. Επικολλήστε μόνο αυτό το τμήμα στο συγκεκριμένο πεδίο."
 
-#: admin-templates/partials/dns-record.php:54
-msgid "Copy host name"
-msgstr "Αντιγραφή ονόματος διακομιστή"
-
-#: admin-templates/partials/dns-record.php:58
+#: admin-templates/partials/dns-record.php:51
 msgid "Full record name (FQDN)"
 msgstr "Πλήρες όνομα καταχώρισης (FQDN)"
 
-#: admin-templates/partials/dns-record.php:61
+#: admin-templates/partials/dns-record.php:54
 msgid "If your DNS provider asks for the fully-qualified record name instead, use this. Do not paste this into a \"Host\" field that auto-appends your zone — you will end up with the zone duplicated."
 msgstr "Εάν ο πάροχος DNS σας ζητήσει το πλήρες όνομα εγγραφής, χρησιμοποιήστε αυτό. Μην το επικολλήσετε σε ένα πεδίο «Host» που προσθέτει αυτόματα τη ζώνη σας — θα καταλήξετε με διπλή ζώνη."
 
-#: admin-templates/partials/dns-record.php:64
-#: admin-templates/partials/verify-dns-check.php:96
+#: admin-templates/partials/dns-record.php:57
+#: admin-templates/partials/verify-dns-check.php:102
 msgid "Record name"
 msgstr "Όνομα εγγραφής"
 
-#: admin-templates/partials/dns-record.php:67
+#: admin-templates/partials/dns-record.php:60
 msgid "Couldn't auto-detect your DNS zone, so only the full record name is shown. Most providers accept this form."
 msgstr "Δεν ήταν δυνατή η αυτόματη ανίχνευση της ζώνης DNS σας, οπότε εμφανίζεται μόνο το πλήρες όνομα εγγραφής. Οι περισσότεροι πάροχοι δέχονται αυτή τη μορφή."
 
-#: admin-templates/partials/dns-record.php:78
-msgid "Copy full record name"
-msgstr "Αντιγραφή ολόκληρου του ονόματος εγγραφής"
-
-#: admin-templates/partials/dns-record.php:82
+#: admin-templates/partials/dns-record.php:75
 msgid "Value (single string)"
 msgstr "Τιμή (μονή συμβολοσειρά)"
 
-#: admin-templates/partials/dns-record.php:85
+#: admin-templates/partials/dns-record.php:78
 msgid "Try this form first — most DNS providers handle the length automatically."
 msgstr "Δοκιμάστε πρώτα αυτή τη φόρμα — οι περισσότεροι πάροχοι DNS ρυθμίζουν αυτόματα το μήκος."
 
-#: admin-templates/partials/dns-record.php:94
-#: admin-templates/partials/dns-record.php:110
-msgid "Copy"
-msgstr "Αντιγραφή"
-
-#: admin-templates/partials/dns-record.php:98
+#: admin-templates/partials/dns-record.php:91
 msgid "Value (chunked form)"
 msgstr "Τιμή (σε τμήματα)"
 
-#: admin-templates/partials/dns-record.php:101
+#: admin-templates/partials/dns-record.php:94
 msgid "Use this form only if your DNS provider rejects the single-string value. The two forms encode the same record."
 msgstr "Χρησιμοποιήστε αυτή τη μορφή μόνο αν ο πάροχος DNS σας δεν δέχεται την τιμή μονού συμβολοσειράς. Και οι δύο μορφές κωδικοποιούν την ίδια εγγραφή."
 
@@ -112,318 +90,201 @@ msgstr "Δημιουργήθηκε ένα ζεύγος κλειδιών RSA 2048
 msgid "Regenerating the key invalidates the current DNS record. You will need to publish a new TXT record before signing resumes. Continue?"
 msgstr "Η ανανέωση του κλειδιού ακυρώνει την τρέχουσα εγγραφή DNS. Θα πρέπει να δημοσιεύσετε μια νέα εγγραφή TXT πριν συνεχιστεί η υπογραφή. Θέλετε να συνεχίσετε;"
 
-#: admin-templates/partials/key-management.php:64
-msgid "Regenerate key"
-msgstr "Ανανέωση κλειδιού"
-
 #: admin-templates/partials/key-management.php:80
 msgid "Deleting the key disables signing immediately. You can regenerate later, but the new key will not match the published DNS record. Continue?"
 msgstr "Η διαγραφή του κλειδιού απενεργοποιεί αμέσως την υπογραφή. Μπορείτε να δημιουργήσετε ένα νέο κλειδί αργότερα, αλλά το νέο κλειδί δεν θα ταιριάζει με την δημοσιευμένη εγγραφή DNS. Θέλετε να συνεχίσετε;"
 
-#: admin-templates/partials/key-management.php:81
-msgid "Delete key"
-msgstr "Πλήκτρο διαγραφής"
-
-#: admin-templates/partials/notice.php:21
+#: admin-templates/partials/notice.php:20
 msgid "Settings saved."
 msgstr "Οι ρυθμίσεις αποθηκεύτηκαν."
 
-#: admin-templates/partials/notice.php:25
+#: admin-templates/partials/notice.php:24
 msgid "Some inputs were not valid. Please review the form and try again."
 msgstr "Ορισμένα στοιχεία που εισάγατε δεν είναι έγκυρα. Ελέγξτε τη φόρμα και δοκιμάστε ξανά."
 
-#: admin-templates/partials/notice.php:29
+#: admin-templates/partials/notice.php:28
 msgid "New key pair generated. Publish the DNS TXT record shown below, then tick \"Enabled\"."
 msgstr "Δημιουργήθηκε νέο ζεύγος κλειδιών. Δημοσιεύστε την εγγραφή TXT του DNS που εμφανίζεται παρακάτω και, στη συνέχεια, επιλέξτε το πλαίσιο «Ενεργοποιημένο»."
 
-#: admin-templates/partials/notice.php:33
+#: admin-templates/partials/notice.php:32
 msgid "Key pair replaced. You must republish the DNS TXT record — the old record no longer matches."
 msgstr "Το ζεύγος κλειδιών αντικαταστάθηκε. Πρέπει να δημοσιεύσετε εκ νέου την εγγραφή TXT του DNS — η παλιά εγγραφή δεν αντιστοιχεί πλέον."
 
-#: admin-templates/partials/notice.php:37
+#: admin-templates/partials/notice.php:36
 msgid "Key pair deleted. Signing is now disabled until a new key is generated."
 msgstr "Το ζεύγος κλειδιών διαγράφηκε. Η υπογραφή έχει πλέον απενεργοποιηθεί έως ότου δημιουργηθεί ένα νέο κλειδί."
 
-#: admin-templates/partials/notice.php:41
-msgid "Key generation failed. Check the PHP error log for OpenSSL details."
-msgstr "Η δημιουργία κλειδιού απέτυχε. Ελέγξτε το αρχείο καταγραφής σφαλμάτων του PHP για λεπτομέρειες σχετικά με το OpenSSL."
-
-#: admin-templates/partials/notice.php:45
+#: admin-templates/partials/notice.php:56
 msgid "Test email sent. See the captured headers and DKIM-Signature check below."
 msgstr "Αποστολή δοκιμαστικού email. Δείτε παρακάτω τις καταγεγραμμένες κεφαλίδες και τον έλεγχο της υπογραφής DKIM."
 
-#: admin-templates/partials/notice.php:49
+#: admin-templates/partials/notice.php:60
 msgid "wp_mail() returned false. The captured headers below (if any) show the prepared message; the failure is most likely at the SMTP layer."
 msgstr "Η συνάρτηση wp_mail() επέστρεψε την τιμή false. Οι παρακάτω κεφαλίδες (εάν υπάρχουν) παρουσιάζουν το μήνυμα που ετοιμάστηκε· η αποτυχία πιθανότατα οφείλεται στο επίπεδο SMTP."
 
-#: admin-templates/partials/notice.php:53
+#: admin-templates/partials/notice.php:64
 msgid "The recipient address is not a valid email. Please correct it and try again."
 msgstr "Η διεύθυνση του παραλήπτη δεν είναι έγκυρη διεύθυνση ηλεκτρονικού ταχυδρομείου. Διορθώστε την και δοκιμάστε ξανά."
 
-#: admin-templates/partials/notice.php:57
+#: admin-templates/partials/notice.php:68
 msgid "DNS lookup complete. See the result below."
 msgstr "Η αναζήτηση DNS ολοκληρώθηκε. Δείτε το αποτέλεσμα παρακάτω."
 
-#: admin-templates/partials/settings-form.php:19
-msgid "Configuration"
-msgstr "Ρυθμίσεις"
-
-#: admin-templates/partials/settings-form.php:38
+#: admin-templates/partials/settings-form.php:35
 msgid "Signing domain"
 msgstr "Υπογραφή τομέα"
 
-#: admin-templates/partials/settings-form.php:46
+#: admin-templates/partials/settings-form.php:43
 msgid "The DKIM d= value. Must match the domain in the From: header on outbound mail, so DMARC alignment passes."
 msgstr "Η τιμή d= του DKIM. Πρέπει να ταιριάζει με τον τομέα στην κεφαλίδα «From:» των εξερχόμενων μηνυμάτων, ώστε να περάσει ο έλεγχος ευθυγράμμισης DMARC."
 
-#: admin-templates/partials/settings-form.php:53
-msgid "Selector"
-msgstr "Επιλογέας"
-
-#: admin-templates/partials/settings-form.php:61
+#: admin-templates/partials/settings-form.php:58
 msgid "DNS label used as the subdomain in <selector>._domainkey.<domain>. Lowercase letters, digits, hyphens."
 msgstr "Ετικέτα DNS που χρησιμοποιείται ως υποτομέας στο <selector>._domainkey.<domain>. Μικρά γράμματα, αριθμοί, παύλες."
 
-#: admin-templates/partials/settings-form.php:68
-msgid "Canonicalisation"
-msgstr "Κανονικοποίηση"
-
-#: admin-templates/partials/settings-form.php:81
-msgid "Signing"
-msgstr "Υπογραφή"
-
-#: admin-templates/partials/settings-form.php:88
+#: admin-templates/partials/settings-form.php:84
 msgid "Enabled — sign outbound mail with DKIM"
 msgstr "Ενεργοποιημένο — υπογραφή εξερχόμενης αλληλογραφίας με DKIM"
 
-#: admin-templates/partials/settings-form.php:91
+#: admin-templates/partials/settings-form.php:87
 msgid "Leave off until the DNS TXT record is live and verified. With this off the plugin is a no-op."
 msgstr "Αφήστε το απενεργοποιημένο έως ότου η εγγραφή TXT του DNS τεθεί σε ισχύ και επαληθευτεί. Όσο παραμένει απενεργοποιημένο, το πρόσθετο δεν εκτελεί καμία ενέργεια."
 
-#: admin-templates/partials/settings-form.php:100
+#: admin-templates/partials/settings-form.php:94
 msgid "Data retention"
 msgstr "Διατήρηση δεδομένων"
 
-#: admin-templates/partials/settings-form.php:104
-msgid "On uninstall"
-msgstr "Κατά την απεγκατάσταση"
-
-#: admin-templates/partials/settings-form.php:110
+#: admin-templates/partials/settings-form.php:103
 msgid "Remove all plugin data (settings and key pair) on uninstall"
 msgstr "Διαγραφή όλων των δεδομένων του πρόσθετου (ρυθμίσεις και ζεύγος κλειδιών) κατά την απεγκατάσταση"
 
-#: admin-templates/partials/settings-form.php:113
-msgid "Deactivating the plugin never removes data. Deleting the plugin removes data only if this box is ticked. Leave unticked to preserve settings + key across reinstalls."
-msgstr "Η απενεργοποίηση του πρόσθετου δεν διαγράφει ποτέ τα δεδομένα. Η διαγραφή του πρόσθετου διαγράφει τα δεδομένα μόνο αν αυτό το πλαίσιο είναι επιλεγμένο. Αφήστε το μη επιλεγμένο για να διατηρηθούν οι ρυθμίσεις και το κλειδί σε περίπτωση επανεγκατάστασης."
-
-#: admin-templates/partials/settings-form.php:118
-msgid "Save settings"
-msgstr "Αποθήκευση ρυθμίσεων"
-
-#: admin-templates/partials/tab-nav.php:23
-msgid "Setup"
-msgstr "Ρυθμίσεις"
-
-#: admin-templates/partials/tab-nav.php:27
-msgid "Verify"
-msgstr "Επαλήθευση"
-
-#: admin-templates/partials/verify-dns-check.php:24
-msgid "Match"
-msgstr "Αγώνας"
-
-#: admin-templates/partials/verify-dns-check.php:25
+#: admin-templates/partials/verify-dns-check.php:23
 msgid "The published p= value matches the locally-stored public key. DKIM verification at receivers should succeed (assuming the message body is not modified in transit)."
 msgstr "Η δημοσιευμένη τιμή p= ταιριάζει με το δημόσιο κλειδί που είναι αποθηκευμένο τοπικά. Ο έλεγχος DKIM στους παραλήπτες θα πρέπει να ολοκληρωθεί με επιτυχία (υποθέτοντας ότι το σώμα του μηνύματος δεν έχει τροποποιηθεί κατά τη μεταφορά)."
 
-#: admin-templates/partials/verify-dns-check.php:29
-msgid "Mismatch"
-msgstr "Αναντιστοιχία"
-
-#: admin-templates/partials/verify-dns-check.php:30
+#: admin-templates/partials/verify-dns-check.php:28
 msgid "A DKIM record is published, but its p= value differs from the locally-stored public key. This typically means a key was regenerated locally without republishing the new DNS record, or the wrong record was published."
 msgstr "Έχει δημοσιευτεί μια εγγραφή DKIM, αλλά η τιμή p= της διαφέρει από το δημόσιο κλειδί που είναι αποθηκευμένο τοπικά. Αυτό συνήθως σημαίνει ότι ένα κλειδί αναδημιουργήθηκε τοπικά χωρίς να αναδημοσιευτεί η νέα εγγραφή DNS, ή ότι δημοσιεύτηκε λάθος εγγραφή."
 
-#: admin-templates/partials/verify-dns-check.php:34
+#: admin-templates/partials/verify-dns-check.php:32
 msgid "No record found"
 msgstr "Δεν βρέθηκε καμία εγγραφή"
 
-#: admin-templates/partials/verify-dns-check.php:35
+#: admin-templates/partials/verify-dns-check.php:33
 msgid "DNS reports no TXT record at this name. Either the record has not been published yet, propagation has not completed, or the wrong name was used."
 msgstr "Το DNS δεν εντοπίζει καμία εγγραφή TXT για αυτό το όνομα. Είτε η εγγραφή δεν έχει δημοσιευτεί ακόμα, είτε η διάδοση δεν έχει ολοκληρωθεί, είτε χρησιμοποιήθηκε λάθος όνομα."
 
-#: admin-templates/partials/verify-dns-check.php:39
+#: admin-templates/partials/verify-dns-check.php:47
 msgid "Record present but unparseable"
 msgstr "Το αρχείο υπάρχει, αλλά δεν είναι δυνατή η ανάλυση"
 
-#: admin-templates/partials/verify-dns-check.php:40
+#: admin-templates/partials/verify-dns-check.php:48
 msgid "TXT records were returned at this name but none contained a valid v=DKIM1 / p= structure. Check the DNS provider for a malformed entry."
 msgstr "Βρέθηκαν εγγραφές TXT για αυτό το όνομα, αλλά καμία δεν περιείχε έγκυρη δομή v=DKIM1 / p=. Ελέγξτε τον πάροχο DNS για τυχόν εσφαλμένη καταχώριση."
 
-#: admin-templates/partials/verify-dns-check.php:44
-msgid "No local key"
-msgstr "Δεν υπάρχει τοπικό κλειδί"
-
-#: admin-templates/partials/verify-dns-check.php:45
+#: admin-templates/partials/verify-dns-check.php:53
 msgid "There is no key stored locally to compare against. Generate a key pair first."
 msgstr "Δεν υπάρχει αποθηκευμένο τοπικά κλειδί για σύγκριση. Δημιουργήστε πρώτα ένα ζεύγος κλειδιών."
 
-#: admin-templates/partials/verify-dns-check.php:49
+#: admin-templates/partials/verify-dns-check.php:57
 msgid "Misconfigured DNS — zone appended twice"
 msgstr "Λανθασμένη ρύθμιση DNS — η ζώνη έχει προστεθεί δύο φορές"
 
-#: admin-templates/partials/verify-dns-check.php:50
+#: admin-templates/partials/verify-dns-check.php:58
 msgid "Your DNS provider has duplicated the zone in the record name. This usually happens when the full FQDN is pasted into the provider's \"Host\" or \"Name\" field, which then auto-appends the zone. Edit the Host field to omit the zone part — use just the \"Host name (recommended)\" value from the Setup tab."
 msgstr "Ο πάροχος DNS σας έχει επαναλάβει τη ζώνη στο όνομα της εγγραφής. Αυτό συμβαίνει συνήθως όταν το πλήρες FQDN επικολλάται στο πεδίο «Host» ή «Name» του παρόχου, ο οποίος στη συνέχεια προσθέτει αυτόματα τη ζώνη. Επεξεργαστείτε το πεδίο «Host» για να παραλείψετε το τμήμα της ζώνης — χρησιμοποιήστε μόνο την τιμή «Όνομα κεντρικού υπολογιστή (συνιστάται)» από την καρτέλα «Ρυθμίσεις»."
 
-#: admin-templates/partials/verify-dns-check.php:54
+#: admin-templates/partials/verify-dns-check.php:62
 msgid "Misconfigured DNS — missing _domainkey label"
 msgstr "Λανθασμένη ρύθμιση DNS — λείπει η ετικέτα _domainkey"
 
-#: admin-templates/partials/verify-dns-check.php:55
+#: admin-templates/partials/verify-dns-check.php:63
 msgid "A TXT record exists, but the \"_domainkey\" subdomain is missing from the name. The DKIM record name must include \"._domainkey.\" between the selector and the signing domain. Compare your DNS entry to the \"Host name (recommended)\" value on the Setup tab."
 msgstr "Υπάρχει μια εγγραφή TXT, αλλά το υποτομέα \"_domainkey\" δεν περιλαμβάνεται στο όνομα. Το όνομα της εγγραφής DKIM πρέπει να περιλαμβάνει το \"._domainkey.\" μεταξύ του επιλογέα και του τομέα υπογραφής. Συγκρίνετε την καταχώρισή σας στο DNS με την τιμή «Όνομα κεντρικού υπολογιστή (συνιστάται)» στην καρτέλα «Ρυθμίσεις»."
 
-#: admin-templates/partials/verify-dns-check.php:60
-#: admin-templates/partials/verify-dns-check.php:71
+#: admin-templates/partials/verify-dns-check.php:68
+#: admin-templates/partials/verify-dns-check.php:79
 msgid "Check DNS record"
 msgstr "Ελέγξτε την εγγραφή DNS"
 
-#: admin-templates/partials/verify-dns-check.php:63
+#: admin-templates/partials/verify-dns-check.php:71
 msgid "Performs a fresh DNS lookup of <selector>._domainkey.<signing-domain> and compares the published p= value to the locally-stored public key. The result is not cached — propagation issues are the most common DNS gotcha and a fresh lookup is cheap."
 msgstr "Εκτελεί μια νέα αναζήτηση DNS για το <selector>._domainkey.<signing-domain> και συγκρίνει την δημοσιευμένη τιμή p= με το δημόσιο κλειδί που είναι αποθηκευμένο τοπικά. Το αποτέλεσμα δεν αποθηκεύεται στην προσωρινή μνήμη — τα προβλήματα διάδοσης είναι η πιο συνηθισμένη παγίδα του DNS και μια νέα αναζήτηση δεν κοστίζει τίποτα."
 
-#: admin-templates/partials/verify-dns-check.php:81
-msgid "Unknown status"
-msgstr "Άγνωστη κατάσταση"
-
-#: admin-templates/partials/verify-dns-check.php:86
+#: admin-templates/partials/verify-dns-check.php:92
 msgid "Last DNS check result"
 msgstr "Αποτέλεσμα του τελευταίου ελέγχου DNS"
 
-#: admin-templates/partials/verify-dns-check.php:91
+#: admin-templates/partials/verify-dns-check.php:97
 msgid "Checked at"
 msgstr "Ελέγχθηκε στις"
 
-#: admin-templates/partials/verify-dns-check.php:117
+#: admin-templates/partials/verify-dns-check.php:121
 msgid "Record actually found at:"
 msgstr "Το αρχείο βρέθηκε στην πραγματικότητα στη διεύθυνση:"
 
-#: admin-templates/partials/verify-dns-check.php:125
+#: admin-templates/partials/verify-dns-check.php:127
 msgid "Show published vs. local key"
 msgstr "Εμφάνιση δημοσιευμένου κλειδιού έναντι τοπικού κλειδιού"
 
-#: admin-templates/partials/verify-dns-check.php:126
+#: admin-templates/partials/verify-dns-check.php:128
 msgid "Published p="
 msgstr "Δημοσιεύθηκε στις:"
 
-#: admin-templates/partials/verify-dns-check.php:128
-msgid "Local key"
-msgstr "Τοπικό κλειδί"
-
-#: admin-templates/partials/verify-test-email.php:25
-#: admin-templates/partials/verify-test-email.php:53
+#: admin-templates/partials/verify-test-email.php:24
+#: admin-templates/partials/verify-test-email.php:52
 msgid "Send test email"
 msgstr "Αποστολή δοκιμαστικού email"
 
-#: admin-templates/partials/verify-test-email.php:28
+#: admin-templates/partials/verify-test-email.php:27
 msgid "Sends a short test message from wpdkm-test@<your-signing-domain> to the address below. The prepared headers (after signing) are captured and shown here, plus a diagnostic check on the DKIM-Signature line. The most reliable real-world test is sending to an external mailbox you control (e.g. an outlook.com address) and inspecting the Authentication-Results header at the receiver."
 msgstr "Στέλνει ένα σύντομο δοκιμαστικό μήνυμα από τη διεύθυνση wpdkm-test@<your-signing-domain> στην παρακάτω διεύθυνση. Οι προετοιμασμένες κεφαλίδες (μετά την υπογραφή) καταγράφονται και εμφανίζονται εδώ, μαζί με έναν διαγνωστικό έλεγχο στη γραμμή DKIM-Signature. Η πιο αξιόπιστη δοκιμή σε πραγματικές συνθήκες είναι η αποστολή σε ένα εξωτερικό γραμματοκιβώτιο που ελέγχετε (π.χ. μια διεύθυνση outlook.com) και ο έλεγχος της κεφαλίδας Authentication-Results στον παραλήπτη."
 
-#: admin-templates/partials/verify-test-email.php:38
-#: admin-templates/partials/verify-test-email.php:71
-msgid "Recipient"
-msgstr "Παραλήπτης"
-
-#: admin-templates/partials/verify-test-email.php:46
+#: admin-templates/partials/verify-test-email.php:45
 msgid "Defaults to the WordPress admin email. Change to any external mailbox you can read."
 msgstr "Προεπιλεγμένη ρύθμιση: το email διαχειριστή του WordPress. Αλλάξτε το σε οποιοδήποτε εξωτερικό email στο οποίο έχετε πρόσβαση."
 
-#: admin-templates/partials/verify-test-email.php:61
+#: admin-templates/partials/verify-test-email.php:58
 msgid "Last test result"
 msgstr "Αποτελέσματα τελευταίας εξέτασης"
 
-#: admin-templates/partials/verify-test-email.php:66
-msgid "Sent at"
-msgstr "Αργά το"
-
-#: admin-templates/partials/verify-test-email.php:76
+#: admin-templates/partials/verify-test-email.php:73
 msgid "wp_mail() returned"
 msgstr "Η συνάρτηση wp_mail() επέστρεψε"
 
-#: admin-templates/partials/verify-test-email.php:78
-msgid "true"
-msgstr "αληθές"
-
-#: admin-templates/partials/verify-test-email.php:79
-msgid "false (delivery failed at the SMTP layer; headers captured before send)"
-msgstr "false (αποτυχία παράδοσης στο επίπεδο SMTP· καταγραφή κεφαλίδων πριν από την αποστολή)"
-
-#: admin-templates/partials/verify-test-email.php:86
+#: admin-templates/partials/verify-test-email.php:90
 msgid "DKIM-Signature attached."
 msgstr "Επισυνάπτεται υπογραφή DKIM."
 
-#: admin-templates/partials/verify-test-email.php:87
+#: admin-templates/partials/verify-test-email.php:91
 msgid "The header is present in the prepared message:"
 msgstr "Η κεφαλίδα περιλαμβάνεται στο έτοιμο μήνυμα:"
 
-#: admin-templates/partials/verify-test-email.php:93
+#: admin-templates/partials/verify-test-email.php:97
 msgid "No DKIM-Signature in the prepared message."
 msgstr "Δεν υπάρχει υπογραφή DKIM στο έτοιμο μήνυμα."
 
-#. translators: %s: skip reason from Signer.
-#: admin-templates/partials/verify-test-email.php:97
-#, php-format
-msgid "Pre-flight skip reason: %s."
-msgstr "Λόγος παράλειψης πριν την εκτέλεση: %s."
-
-#: admin-templates/partials/verify-test-email.php:100
+#: admin-templates/partials/verify-test-email.php:104
 msgid "No pre-flight skip reason was recorded; this is unexpected."
 msgstr "Δεν καταγράφηκε κανένας λόγος παράλειψης πριν την εκτέλεση· αυτό είναι απροσδόκητο."
 
-#: admin-templates/partials/verify-test-email.php:105
+#: admin-templates/partials/verify-test-email.php:109
 msgid "Full captured headers"
 msgstr "Πλήρεις καταγεγραμμένες κεφαλίδες"
 
-#: includes/class-settings.php:47
-#: includes/class-settings.php:48
-#: includes/class-settings.php:146
-msgid "WP Mail DKIM"
-msgstr "WP Mail DKIM"
-
-#: includes/class-settings.php:121
+#: includes/class-settings.php:350
 msgid "You do not have permission to view this page."
 msgstr "Δεν έχετε δικαίωμα πρόσβασης σε αυτή τη σελίδα."
 
-#: includes/class-settings.php:241
-#: includes/class-settings.php:506
-#: includes/class-verifier.php:509
+#: functions-private.php:94
 msgid "You do not have permission to perform this action."
 msgstr "Δεν έχετε δικαιώματα για να εκτελέσετε αυτήν την ενέργεια."
 
-#. translators: %s: site name.
-#: includes/class-verifier.php:94
-#, php-format
-msgid "[WP Mail DKIM] Test from %s"
-msgstr "[WP Mail DKIM] Δοκιμή από %s"
-
-#. translators: %s: site URL.
-#: includes/class-verifier.php:101
-#, php-format
-msgid ""
-"This is a test email from the WP Mail DKIM Sign plugin on %s.\n"
-"\n"
-"If this message arrived, the basic delivery path is working. Inspect the Authentication-Results header at the receiving mailbox to confirm dkim=pass."
-msgstr ""
-"Αυτό είναι ένα δοκιμαστικό email από το πρόσθετο WP Mail DKIM Sign στο %s.\n"
-"\n"
-"Εάν λάβατε αυτό το μήνυμα, η βασική διαδρομή παράδοσης λειτουργεί. Ελέγξτε την κεφαλίδα Authentication-Results στο γραμματοκιβώτιο παραλαβής για να βεβαιωθείτε ότι η τιμή dkim=pass."
-
-#: admin-templates/partials/settings-form.php:73
+#: admin-templates/partials/settings-form.php:70
 msgid "Set by PHPMailer, the library WordPress uses to send email. It cannot be changed."
 msgstr "Ορίζεται από το PHPMailer, τη βιβλιοθήκη που χρησιμοποιεί το WordPress για την αποστολή email. Δεν μπορεί να τροποποιηθεί."
 
-#: includes/class-settings.php:69
+#: includes/class-settings.php:306
 msgctxt "plugin row action link"
 msgid "Settings"
 msgstr "Ρυθμίσεις"
@@ -442,3 +303,345 @@ msgstr "Paul Faulkner"
 #: wpmail-dkim-sign.php
 msgid "https://headwall-hosting.com/a-web-guys-blog/"
 msgstr "https://headwall-hosting.com/a-web-guys-blog/"
+
+#. Description of the plugin
+#: wpmail-dkim-sign.php
+msgid "Adds a DKIM signature to outgoing wp_mail() messages before they leave the site for the upstream mail server. RSA-2048, one signing domain."
+msgstr "Προσθέτει μια υπογραφή DKIM στα εξερχόμενα μηνύματα της συνάρτησης wp_mail() πριν αυτά αποσταλούν από τον ιστότοπο στον ανώτερο διακομιστή αλληλογραφίας. RSA-2048, ένας τομέας υπογραφής."
+
+#: admin-templates/partials/dns-record.php:30
+msgctxt "DNS record type, such as TXT"
+msgid "Record type"
+msgstr "Τύπος εγγραφής"
+
+#: admin-templates/partials/dns-record.php:47
+msgctxt "button label: copy to the clipboard"
+msgid "Copy host name"
+msgstr "Αντιγραφή ονόματος κεντρικού υπολογιστή"
+
+#: admin-templates/partials/dns-record.php:71
+msgctxt "button label: copy to the clipboard"
+msgid "Copy full record name"
+msgstr "Αντιγραφή πλήρους ονόματος εγγραφής"
+
+#: admin-templates/partials/dns-record.php:87
+#: admin-templates/partials/dns-record.php:103
+msgctxt "button label: copy to the clipboard"
+msgid "Copy"
+msgstr "Αντιγραφή"
+
+#: admin-templates/partials/key-management.php:64
+msgctxt "button label"
+msgid "Regenerate key"
+msgstr "Αναγέννηση κλειδιού"
+
+#: admin-templates/partials/key-management.php:81
+msgctxt "button label"
+msgid "Delete key"
+msgstr "Πλήκτρο διαγραφής"
+
+#: admin-templates/partials/notice.php:40
+msgid "Key generation failed, and any existing key is unchanged. The PHP error log has the details."
+msgstr "Η δημιουργία κλειδιού απέτυχε και οποιοδήποτε υπάρχον κλειδί παραμένει αμετάβλητο. Το αρχείο καταγραφής σφαλμάτων της PHP περιέχει τις λεπτομέρειες."
+
+#: admin-templates/partials/notice.php:44
+msgid "A key pair already exists, so a new one was not generated. Use \"Regenerate key\" to replace it."
+msgstr "Υπάρχει ήδη ένα ζεύγος κλειδιών, οπότε δεν δημιουργήθηκε νέο. Χρησιμοποιήστε την επιλογή «Επαναδημιουργία κλειδιού» για να το αντικαταστήσετε."
+
+#: admin-templates/partials/notice.php:48
+msgid "The key pair could not be deleted and is still in use. The PHP error log has the details."
+msgstr "Δεν ήταν δυνατή η διαγραφή του ζεύγους κλειδιών και εξακολουθεί να χρησιμοποιείται. Το αρχείο καταγραφής σφαλμάτων της PHP περιέχει τις λεπτομέρειες."
+
+#: admin-templates/partials/notice.php:52
+msgid "The settings could not be saved, and the previous settings are still in use. The PHP error log has the details."
+msgstr "Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων και εξακολουθούν να ισχύουν οι προηγούμενες ρυθμίσεις. Το αρχείο καταγραφής σφαλμάτων PHP περιέχει τις λεπτομέρειες."
+
+#: admin-templates/partials/settings-form.php:16
+msgctxt "settings section heading"
+msgid "Configuration"
+msgstr "Ρυθμίσεις"
+
+#: admin-templates/partials/settings-form.php:50
+msgctxt "DKIM selector: the DNS label naming the key"
+msgid "Selector"
+msgstr "Επιλογέας"
+
+#: admin-templates/partials/settings-form.php:65
+msgctxt "DKIM header and body canonicalization algorithm"
+msgid "Canonicalisation"
+msgstr "Κανονικοποίηση"
+
+#: admin-templates/partials/settings-form.php:77
+msgctxt "DKIM signing of outbound email; settings row label"
+msgid "Signing"
+msgstr "Υπογραφή"
+
+#: admin-templates/partials/settings-form.php:97
+msgctxt "settings row label: what happens when the plugin is deleted"
+msgid "On uninstall"
+msgstr "Κατά την απεγκατάσταση"
+
+#: admin-templates/partials/settings-form.php:106
+msgid "Deactivating the plugin never removes data. Deleting the plugin removes data only if this box is ticked. Leave it unticked to keep the settings and key across reinstalls."
+msgstr "Η απενεργοποίηση του πρόσθετου δεν διαγράφει ποτέ τα δεδομένα. Η διαγραφή του πρόσθετου διαγράφει τα δεδομένα μόνο αν αυτό το πλαίσιο είναι επιλεγμένο. Αφήστε το μη επιλεγμένο για να διατηρήσετε τις ρυθμίσεις και το κλειδί σε περίπτωση επανεγκατάστασης."
+
+#: admin-templates/partials/settings-form.php:111
+msgctxt "button label"
+msgid "Save settings"
+msgstr "Αποθήκευση ρυθμίσεων"
+
+#: admin-templates/partials/tab-nav.php:14
+msgctxt "settings tab: configuration and key"
+msgid "Setup"
+msgstr "Ρυθμίσεις"
+
+#: admin-templates/partials/tab-nav.php:15
+msgctxt "settings tab: test email and DNS check"
+msgid "Verify"
+msgstr "Επαλήθευση"
+
+#: admin-templates/partials/verify-dns-check.php:22
+msgctxt "DNS check result: published key equals the local key"
+msgid "Match"
+msgstr "Ταυτοποίηση"
+
+#: admin-templates/partials/verify-dns-check.php:27
+msgctxt "DNS check result: published key differs from the local key"
+msgid "Mismatch"
+msgstr "Αναντιστοιχία"
+
+#: admin-templates/partials/verify-dns-check.php:37
+msgctxt "DNS check result: the DNS query itself did not complete"
+msgid "Lookup failed"
+msgstr "Η αναζήτηση απέτυχε"
+
+#: admin-templates/partials/verify-dns-check.php:38
+msgid "The server could not complete the DNS lookup, so the record could be missing or simply unreachable from here. Try again in a few minutes. If it keeps failing, the server may not be able to make DNS lookups at all."
+msgstr "Ο διακομιστής δεν μπόρεσε να ολοκληρώσει την αναζήτηση DNS, οπότε η εγγραφή ενδέχεται να λείπει ή απλώς να μην είναι προσβάσιμη από εδώ. Δοκιμάστε ξανά σε λίγα λεπτά. Αν το πρόβλημα παραμένει, ο διακομιστής ενδέχεται να μην μπορεί καθόλου να πραγματοποιήσει αναζητήσεις DNS."
+
+#: admin-templates/partials/verify-dns-check.php:42
+msgctxt "DNS check result: several TXT records at the DKIM name"
+msgid "More than one record"
+msgstr "Περισσότερες από μία εγγραφές"
+
+#: admin-templates/partials/verify-dns-check.php:43
+msgid "There is more than one TXT record at this name. Receiving servers may pick any of them, so the result is unpredictable. Delete every TXT record at this name except the one shown on the Setup tab."
+msgstr "Υπάρχουν περισσότερες από μία εγγραφές TXT με αυτό το όνομα. Οι διακομιστές λήψης ενδέχεται να επιλέξουν οποιαδήποτε από αυτές, οπότε το αποτέλεσμα είναι απρόβλεπτο. Διαγράψτε όλες τις εγγραφές TXT με αυτό το όνομα, εκτός από εκείνη που εμφανίζεται στην καρτέλα «Ρυθμίσεις»."
+
+#: admin-templates/partials/verify-dns-check.php:52
+msgctxt "DNS check result: no key pair stored on this site"
+msgid "No local key"
+msgstr "Δεν υπάρχει τοπικό κλειδί"
+
+#: admin-templates/partials/verify-dns-check.php:87
+msgctxt "DNS check result"
+msgid "Unknown status"
+msgstr "Άγνωστη κατάσταση"
+
+#: admin-templates/partials/verify-dns-check.php:129
+msgctxt "public key stored on this site"
+msgid "Local key"
+msgstr "Τοπικό κλειδί"
+
+#: admin-templates/partials/verify-test-email.php:37
+#: admin-templates/partials/verify-test-email.php:68
+msgctxt "email recipient address"
+msgid "Recipient"
+msgstr "Παραλήπτης"
+
+#: admin-templates/partials/verify-test-email.php:63
+msgctxt "time the test email was sent"
+msgid "Sent at"
+msgstr "Αποστολή στις"
+
+#: admin-templates/partials/verify-test-email.php:75
+msgctxt "return value of wp_mail()"
+msgid "true"
+msgstr "true"
+
+#: admin-templates/partials/verify-test-email.php:76
+msgid "false (the message was prepared but not delivered)"
+msgstr "false (το μήνυμα ετοιμάστηκε αλλά δεν παραδόθηκε)"
+
+#: admin-templates/partials/verify-test-email.php:81
+msgctxt "message wp_mail() reported when sending failed"
+msgid "Error"
+msgstr "Σφάλμα"
+
+#. translators: %s: sentence explaining why the message was not signed.
+#: admin-templates/partials/verify-test-email.php:101
+#, php-format
+msgid "Pre-flight skip reason: %s"
+msgstr "Λόγος παράλειψης κατά τον έλεγχο πριν την αποστολή: %s"
+
+#: admin-templates/settings-page.php:17
+msgctxt "button label after copying to the clipboard"
+msgid "Copied"
+msgstr "Αντιγράφηκε"
+
+#: admin-templates/settings-page.php:18
+msgctxt "button label when copying to the clipboard fails"
+msgid "Copy failed"
+msgstr "Η αντιγραφή απέτυχε"
+
+#: functions-private.php:168
+msgid "phpmailer_init passed something other than a PHPMailer object."
+msgstr "Στη συνάρτηση phpmailer_init παραδόθηκε κάτι άλλο εκτός από ένα αντικείμενο PHPMailer."
+
+#: functions-private.php:170
+msgid "Signing is turned off in the settings."
+msgstr "Η λειτουργία υπογραφής έχει απενεργοποιηθεί στις ρυθμίσεις."
+
+#: functions-private.php:172
+msgid "No usable key pair is stored."
+msgstr "Δεν έχει αποθηκευτεί κανένα χρησιμοποιήσιμο ζεύγος κλειδιών."
+
+#: functions-private.php:174
+msgid "Another plugin had already set up DKIM signing for this message."
+msgstr "Ένα άλλο πρόσθετο είχε ήδη ρυθμίσει την υπογραφή DKIM για αυτό το μήνυμα."
+
+#: functions-private.php:176
+msgid "The From: address has no domain."
+msgstr "Η διεύθυνση «Από:» δεν έχει τομέα."
+
+#. translators: 1: domain of the message's From: address, 2: configured signing domain.
+#: functions-private.php:180
+#, php-format
+msgid "The From: domain %1$s does not match the signing domain %2$s."
+msgstr "Ο τομέας «Από:» %1$s δεν ταιριάζει με τον τομέα υπογραφής %2$s."
+
+#: functions-private.php:185
+msgid "phpmailer_init never ran, so another plugin probably stopped wp_mail() before sending."
+msgstr "Η συνάρτηση phpmailer_init δεν εκτελέστηκε ποτέ, οπότε πιθανότατα κάποιο άλλο πρόσθετο εμπόδισε την εκτέλεση της συνάρτησης wp_mail() πριν από την αποστολή."
+
+#. translators: %s: internal reason code.
+#: functions-private.php:188
+#, php-format
+msgid "Unknown reason (%s)."
+msgstr "Άγνωστος λόγος (%s)."
+
+#: includes/class-setup-state.php:185
+msgid "DKIM signing is not set up yet. Generate a key pair and publish its DNS record."
+msgstr "Η υπογραφή DKIM δεν έχει ρυθμιστεί ακόμα. Δημιουργήστε ένα ζεύγος κλειδιών και δημοσιεύστε την αντίστοιχη εγγραφή DNS."
+
+#: includes/class-setup-state.php:187
+msgid "Set up DKIM signing"
+msgstr "Ρύθμιση της υπογραφής DKIM"
+
+#: includes/class-setup-state.php:192
+msgid "Signing is turned on, but the DNS record has not been confirmed to match the current key, so receiving servers may reject the signature."
+msgstr "Η υπογραφή είναι ενεργοποιημένη, αλλά δεν έχει επιβεβαιωθεί ότι η εγγραφή DNS αντιστοιχεί στο τρέχον κλειδί, οπότε οι διακομιστές λήψης ενδέχεται να απορρίψουν την υπογραφή."
+
+#: includes/class-setup-state.php:194
+#: includes/class-setup-state.php:201
+msgid "Check the DNS record"
+msgstr "Ελέγξτε την εγγραφή DNS"
+
+#: includes/class-setup-state.php:199
+msgid "Publish the DKIM DNS record, then press \"Check DNS record\" to confirm it is in place."
+msgstr "Δημοσιεύστε την εγγραφή DNS DKIM και, στη συνέχεια, πατήστε «Έλεγχος εγγραφής DNS» για να βεβαιωθείτε ότι έχει καταχωρηθεί."
+
+#: includes/class-setup-state.php:206
+msgid "The DNS record is confirmed and DKIM signing is ready, but it is turned off. Tick \"Enabled\" on the Setup tab and save."
+msgstr "Η εγγραφή DNS έχει επιβεβαιωθεί και η υπογραφή DKIM είναι έτοιμη, αλλά είναι απενεργοποιημένη. Επιλέξτε «Ενεργοποιημένο» στην καρτέλα «Ρυθμίσεις» και αποθηκεύστε."
+
+#: includes/class-setup-state.php:208
+msgid "Turn on DKIM signing"
+msgstr "Ενεργοποίηση της υπογραφής DKIM"
+
+#. translators: 1: plugin name, 2: site name.
+#: includes/class-setup-state.php:286
+#, php-format
+msgid "[%1$s] The DKIM DNS record for %2$s needs attention"
+msgstr "[%1$s] Η εγγραφή DNS DKIM για το %2$s απαιτεί προσοχή"
+
+#. translators: 1: plugin name, 2: site URL, 3: DNS record name, 4: internal status code, 5: settings page URL.
+#: includes/class-setup-state.php:293
+#, php-format
+msgid ""
+"%1$s on %2$s checks its DKIM DNS record every day. The record at %3$s has failed two checks in a row (result: %4$s).\n"
+"\n"
+"Signing has been left as it was. Receiving mail servers may now reject the signature on mail from this site.\n"
+"\n"
+"Open the Verify tab and press \"Check DNS record\" for details:\n"
+"%5$s"
+msgstr "Το %1$s στο %2$s ελέγχει την εγγραφή DNS DKIM του καθημερινά. Η εγγραφή στο %3$s απέτυχε σε δύο ελέγχους στη σειρά (αποτέλεσμα: %4$s).\n\nΗ υπογραφή έχει παραμείνει ως έχει. Οι διακομιστές λήψης αλληλογραφίας ενδέχεται πλέον να απορρίψουν την υπογραφή στα μηνύματα που προέρχονται από αυτόν τον ιστότοπο.\n\nΑνοίξτε την καρτέλα «Επαλήθευση» και πατήστε «Έλεγχος εγγραφής DNS» για λεπτομέρειες:\n%5$s"
+
+#. translators: 1: plugin name, 2: site name.
+#: includes/class-verifier.php:68
+#, php-format
+msgid "[%1$s] Test from %2$s"
+msgstr "[%1$s] Δοκιμή από το %2$s"
+
+#. translators: 1: plugin name, 2: site URL.
+#: includes/class-verifier.php:76
+#, php-format
+msgid ""
+"This is a test email from the %1$s plugin on %2$s.\n"
+"\n"
+"If this message arrived, the basic delivery path is working. Inspect the Authentication-Results header at the receiving mailbox to confirm dkim=pass."
+msgstr "Αυτό είναι ένα δοκιμαστικό email από το πρόσθετο %1$s στο %2$s.\n\nΕάν λάβατε αυτό το μήνυμα, η βασική διαδρομή παράδοσης λειτουργεί. Ελέγξτε την κεφαλίδα Authentication-Results στο γραμματοκιβώτιο παραλαβής για να επιβεβαιώσετε ότι dkim=pass."
+
+#. translators: %d: number of TXT records found.
+#: includes/class-verifier.php:270
+#, php-format
+msgid "Found %d TXT record at this name."
+msgid_plural "Found %d TXT records at this name."
+msgstr[0] "Βρέθηκε %d εγγραφή TXT με αυτό το όνομα."
+msgstr[1] "Βρέθηκαν %d εγγραφές TXT με αυτό το όνομα."
+
+#. translators: 1: DNS zone, 2: name the record was found at, 3: name it should be at.
+#: includes/class-verifier.php:328
+#, php-format
+msgid "Your DNS provider added the zone \"%1$s\" automatically, so the record is at \"%2$s\" instead of \"%3$s\". Edit the Host field at your provider so it does not include the zone."
+msgstr "Ο πάροχος DNS σας πρόσθεσε αυτόματα τη ζώνη «%1$s», οπότε η εγγραφή βρίσκεται στο «%2$s» αντί για το «%3$s». Επεξεργαστείτε το πεδίο «Host» στον πάροχό σας, ώστε να μην περιλαμβάνει τη ζώνη."
+
+#. translators: %s: name the record was found at.
+#: includes/class-verifier.php:348
+#, php-format
+msgid "A DKIM record exists at \"%s\", but without the \"_domainkey\" label. The record name must have \"._domainkey.\" between the selector and the signing domain."
+msgstr "Υπάρχει μια εγγραφή DKIM στο \"%s\", αλλά χωρίς την ετικέτα \"_domainkey\". Το όνομα της εγγραφής πρέπει να περιλαμβάνει το \"._domainkey.\" μεταξύ του επιλογέα και του τομέα υπογραφής."
+
+#. translators: %s: text found in the DNS record.
+#: includes/class-verifier.php:413
+#, php-format
+msgid "The record has \"%s\" where a tag=value pair should be."
+msgstr "Η εγγραφή περιέχει \"%s\" στη θέση όπου θα έπρεπε να υπάρχει ένα ζεύγος ετικέτας-τιμής."
+
+#. translators: %s: DKIM tag name, such as p.
+#: includes/class-verifier.php:417
+#, php-format
+msgid "The record has the \"%s=\" tag more than once."
+msgstr "Η εγγραφή περιέχει την ετικέτα «%s=» περισσότερες από μία φορές."
+
+#: includes/class-verifier.php:420
+msgid "The \"v=\" tag must come first in the record."
+msgstr "Η ετικέτα «v=» πρέπει να βρίσκεται πρώτη στην εγγραφή."
+
+#. translators: %s: value of the record's v= tag.
+#: includes/class-verifier.php:433
+#, php-format
+msgid "The record says \"v=%s\"; it must be \"v=DKIM1\"."
+msgstr "Η εγγραφή αναφέρει «v=%s»· πρέπει να είναι «v=DKIM1»."
+
+#. translators: %s: value of the record's k= tag.
+#: includes/class-verifier.php:436
+#, php-format
+msgid "The record is for a \"%s\" key, but this site signs with an RSA key (\"k=rsa\")."
+msgstr "Η εγγραφή αφορά ένα κλειδί «%s», αλλά αυτός ο ιστότοπος υπογράφει με κλειδί RSA («k=rsa»)."
+
+#: includes/class-verifier.php:438
+msgid "The record's \"h=\" tag does not allow sha256, which this site signs with."
+msgstr "Η ετικέτα «h=» του αρχείου δεν επιτρέπει τη χρήση του sha256, με τον οποίο υπογράφει ο ιστότοπος αυτός."
+
+#: includes/class-verifier.php:440
+msgid "The record's \"s=\" tag does not allow email."
+msgstr "Η ετικέτα «s=» της εγγραφής δεν επιτρέπει τη χρήση διεύθυνσης ηλεκτρονικού ταχυδρομείου."
+
+#: includes/class-verifier.php:442
+msgid "The record has no \"p=\" tag holding the public key."
+msgstr "Η εγγραφή δεν περιέχει ετικέτα «p=» που να περιλαμβάνει το δημόσιο κλειδί."
+
+#: includes/class-verifier.php:444
+msgid "The record's \"p=\" tag is empty, which marks the key as revoked."
+msgstr "Η ετικέτα «p=» της εγγραφής είναι κενή, γεγονός που υποδηλώνει ότι το κλειδί έχει ανακληθεί."

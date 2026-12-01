@@ -19,74 +19,52 @@ msgstr ""
 msgid "WP Mail DKIM Sign"
 msgstr "WP Mail DKIM Sign"
 
-#. Description of the plugin
-#: wpmail-dkim-sign.php
-msgid "DKIM-signs outbound wp_mail() messages at the WordPress layer, so the DKIM-Signature header is attached before the message leaves the site for the upstream MTA. RSA-2048, single signing domain."
-msgstr "DKIM signiert ausgehende wp_mail()-Nachrichten auf WordPress-Ebene, sodass der DKIM-Signature-Header angefügt wird, bevor die Nachricht die Website in Richtung des vorgelagerten MTA verlässt. RSA-2048, Single-Signing-Domain."
-
-#: admin-templates/partials/dns-record.php:28
+#: admin-templates/partials/dns-record.php:21
 msgid "DNS TXT record"
 msgstr "DNS-TXT-Eintrag"
 
-#: admin-templates/partials/dns-record.php:31
+#: admin-templates/partials/dns-record.php:24
 msgid "Publish the following TXT record at your DNS provider. Propagation typically takes a few minutes but can be up to 24 hours."
 msgstr "Veröffentlichen Sie den folgenden TXT-Eintrag bei Ihrem DNS-Anbieter. Die Übertragung dauert in der Regel einige Minuten, kann aber bis zu 24 Stunden in Anspruch nehmen."
 
-#: admin-templates/partials/dns-record.php:37
-msgid "Record type"
-msgstr "Datensatztyp"
-
-#: admin-templates/partials/dns-record.php:42
+#: admin-templates/partials/dns-record.php:35
 msgid "Host name (recommended)"
 msgstr "Hostname (empfohlen)"
 
-#: admin-templates/partials/dns-record.php:45
+#: admin-templates/partials/dns-record.php:38
 msgid "Most DNS provider UIs have a \"Host\" or \"Name\" field that automatically appends your zone. Paste just this part into that field."
 msgstr "Die meisten Benutzeroberflächen von DNS-Anbietern verfügen über ein Feld „Host“ oder „Name“, an das Ihre Zone automatisch angehängt wird. Fügen Sie nur diesen Teil in das Feld ein."
 
-#: admin-templates/partials/dns-record.php:54
-msgid "Copy host name"
-msgstr "Hostnamen kopieren"
-
-#: admin-templates/partials/dns-record.php:58
+#: admin-templates/partials/dns-record.php:51
 msgid "Full record name (FQDN)"
 msgstr "Vollständiger Domänenname (FQDN)"
 
-#: admin-templates/partials/dns-record.php:61
+#: admin-templates/partials/dns-record.php:54
 msgid "If your DNS provider asks for the fully-qualified record name instead, use this. Do not paste this into a \"Host\" field that auto-appends your zone — you will end up with the zone duplicated."
 msgstr "Falls Ihr DNS-Anbieter stattdessen nach dem vollqualifizierten Eintragsnamen fragt, verwenden Sie diesen. Fügen Sie diesen nicht in ein „Host“-Feld ein, das Ihre Zone automatisch anhängt – sonst entsteht eine doppelte Zone."
 
-#: admin-templates/partials/dns-record.php:64
-#: admin-templates/partials/verify-dns-check.php:96
+#: admin-templates/partials/dns-record.php:57
+#: admin-templates/partials/verify-dns-check.php:102
 msgid "Record name"
 msgstr "Datensatzname"
 
-#: admin-templates/partials/dns-record.php:67
+#: admin-templates/partials/dns-record.php:60
 msgid "Couldn't auto-detect your DNS zone, so only the full record name is shown. Most providers accept this form."
 msgstr "Ihre DNS-Zone konnte nicht automatisch erkannt werden, daher wird nur der vollständige Eintragsname angezeigt. Die meisten Anbieter akzeptieren diese Form."
 
-#: admin-templates/partials/dns-record.php:78
-msgid "Copy full record name"
-msgstr "Vollständigen Datensatznamen kopieren"
-
-#: admin-templates/partials/dns-record.php:82
+#: admin-templates/partials/dns-record.php:75
 msgid "Value (single string)"
 msgstr "Wert (einzelne Zeichenfolge)"
 
-#: admin-templates/partials/dns-record.php:85
+#: admin-templates/partials/dns-record.php:78
 msgid "Try this form first — most DNS providers handle the length automatically."
 msgstr "Probieren Sie zunächst dieses Formular aus – die meisten DNS-Anbieter passen die Länge automatisch an."
 
-#: admin-templates/partials/dns-record.php:94
-#: admin-templates/partials/dns-record.php:110
-msgid "Copy"
-msgstr "Kopieren"
-
-#: admin-templates/partials/dns-record.php:98
+#: admin-templates/partials/dns-record.php:91
 msgid "Value (chunked form)"
 msgstr "Wert (in Blöcken)"
 
-#: admin-templates/partials/dns-record.php:101
+#: admin-templates/partials/dns-record.php:94
 msgid "Use this form only if your DNS provider rejects the single-string value. The two forms encode the same record."
 msgstr "Verwenden Sie dieses Formular nur, wenn Ihr DNS-Anbieter den Wert als einzelne Zeichenfolge ablehnt. Beide Formulare kodieren denselben Eintrag."
 
@@ -112,318 +90,201 @@ msgstr "Auf %s wurde ein 2048-Bit-RSA-Schlüsselpaar generiert."
 msgid "Regenerating the key invalidates the current DNS record. You will need to publish a new TXT record before signing resumes. Continue?"
 msgstr "Durch die Erneuerung des Schlüssels wird der aktuelle DNS-Eintrag ungültig. Sie müssen einen neuen TXT-Eintrag veröffentlichen, bevor die Signierung fortgesetzt werden kann. Möchten Sie fortfahren?"
 
-#: admin-templates/partials/key-management.php:64
-msgid "Regenerate key"
-msgstr "Schlüssel neu generieren"
-
 #: admin-templates/partials/key-management.php:80
 msgid "Deleting the key disables signing immediately. You can regenerate later, but the new key will not match the published DNS record. Continue?"
 msgstr "Durch das Löschen des Schlüssels wird die Signaturfunktion sofort deaktiviert. Sie können später einen neuen Schlüssel generieren, dieser stimmt jedoch nicht mit dem veröffentlichten DNS-Eintrag überein. Möchten Sie fortfahren?"
 
-#: admin-templates/partials/key-management.php:81
-msgid "Delete key"
-msgstr "Entf-Taste"
-
-#: admin-templates/partials/notice.php:21
+#: admin-templates/partials/notice.php:20
 msgid "Settings saved."
 msgstr "Einstellungen gespeichert."
 
-#: admin-templates/partials/notice.php:25
+#: admin-templates/partials/notice.php:24
 msgid "Some inputs were not valid. Please review the form and try again."
 msgstr "Einige Eingaben waren ungültig. Bitte überprüfen Sie das Formular und versuchen Sie es erneut."
 
-#: admin-templates/partials/notice.php:29
+#: admin-templates/partials/notice.php:28
 msgid "New key pair generated. Publish the DNS TXT record shown below, then tick \"Enabled\"."
 msgstr "Neues Schlüsselpaar generiert. Veröffentlichen Sie den unten angezeigten DNS-TXT-Eintrag und aktivieren Sie anschließend das Kontrollkästchen „Aktiviert“."
 
-#: admin-templates/partials/notice.php:33
+#: admin-templates/partials/notice.php:32
 msgid "Key pair replaced. You must republish the DNS TXT record — the old record no longer matches."
 msgstr "Das Schlüsselpaar wurde ersetzt. Sie müssen den DNS-TXT-Eintrag neu veröffentlichen – der alte Eintrag stimmt nicht mehr überein."
 
-#: admin-templates/partials/notice.php:37
+#: admin-templates/partials/notice.php:36
 msgid "Key pair deleted. Signing is now disabled until a new key is generated."
 msgstr "Schlüsselpaar gelöscht. Die Signaturfunktion ist nun deaktiviert, bis ein neuer Schlüssel generiert wird."
 
-#: admin-templates/partials/notice.php:41
-msgid "Key generation failed. Check the PHP error log for OpenSSL details."
-msgstr "Die Schlüsselgenerierung ist fehlgeschlagen. Überprüfen Sie das PHP-Fehlerprotokoll auf Details zu OpenSSL."
-
-#: admin-templates/partials/notice.php:45
+#: admin-templates/partials/notice.php:56
 msgid "Test email sent. See the captured headers and DKIM-Signature check below."
 msgstr "Test-E-Mail gesendet. Siehe die unten aufgeführten Header und die Überprüfung der DKIM-Signatur."
 
-#: admin-templates/partials/notice.php:49
+#: admin-templates/partials/notice.php:60
 msgid "wp_mail() returned false. The captured headers below (if any) show the prepared message; the failure is most likely at the SMTP layer."
 msgstr "wp_mail() hat „false“ zurückgegeben. Die unten aufgeführten Header (sofern vorhanden) zeigen die vorbereitete Nachricht; der Fehler liegt höchstwahrscheinlich auf der SMTP-Ebene."
 
-#: admin-templates/partials/notice.php:53
+#: admin-templates/partials/notice.php:64
 msgid "The recipient address is not a valid email. Please correct it and try again."
 msgstr "Die Empfängeradresse ist keine gültige E-Mail-Adresse. Bitte korrigiere sie und versuche es erneut."
 
-#: admin-templates/partials/notice.php:57
+#: admin-templates/partials/notice.php:68
 msgid "DNS lookup complete. See the result below."
 msgstr "DNS-Abfrage abgeschlossen. Das Ergebnis finden Sie unten."
 
-#: admin-templates/partials/settings-form.php:19
-msgid "Configuration"
-msgstr "Konfiguration"
-
-#: admin-templates/partials/settings-form.php:38
+#: admin-templates/partials/settings-form.php:35
 msgid "Signing domain"
 msgstr "Signaturdomäne"
 
-#: admin-templates/partials/settings-form.php:46
+#: admin-templates/partials/settings-form.php:43
 msgid "The DKIM d= value. Must match the domain in the From: header on outbound mail, so DMARC alignment passes."
 msgstr "Der DKIM-Wert „d=“. Er muss mit der Domain im „From:“-Header der ausgehenden E-Mails übereinstimmen, damit die DMARC-Überprüfung erfolgreich ist."
 
-#: admin-templates/partials/settings-form.php:53
-msgid "Selector"
-msgstr "Auswahlschalter"
-
-#: admin-templates/partials/settings-form.php:61
+#: admin-templates/partials/settings-form.php:58
 msgid "DNS label used as the subdomain in <selector>._domainkey.<domain>. Lowercase letters, digits, hyphens."
 msgstr "DNS-Bezeichnung, die als Subdomain in <selector>._domainkey.<domain> verwendet wird. Kleinbuchstaben, Ziffern, Bindestriche."
 
-#: admin-templates/partials/settings-form.php:68
-msgid "Canonicalisation"
-msgstr "Kanonisierung"
-
-#: admin-templates/partials/settings-form.php:81
-msgid "Signing"
-msgstr "Unterzeichnung"
-
-#: admin-templates/partials/settings-form.php:88
+#: admin-templates/partials/settings-form.php:84
 msgid "Enabled — sign outbound mail with DKIM"
 msgstr "Aktiviert – ausgehende E-Mails mit DKIM signieren"
 
-#: admin-templates/partials/settings-form.php:91
+#: admin-templates/partials/settings-form.php:87
 msgid "Leave off until the DNS TXT record is live and verified. With this off the plugin is a no-op."
 msgstr "Deaktivieren Sie diese Option, bis der DNS-TXT-Eintrag aktiv und verifiziert ist. Bei deaktivierter Option hat das Plugin keine Funktion."
 
-#: admin-templates/partials/settings-form.php:100
+#: admin-templates/partials/settings-form.php:94
 msgid "Data retention"
 msgstr "Datenspeicherung"
 
-#: admin-templates/partials/settings-form.php:104
-msgid "On uninstall"
-msgstr "Bei der Deinstallation"
-
-#: admin-templates/partials/settings-form.php:110
+#: admin-templates/partials/settings-form.php:103
 msgid "Remove all plugin data (settings and key pair) on uninstall"
 msgstr "Bei der Deinstallation alle Plugin-Daten (Einstellungen und Schlüsselpaar) entfernen"
 
-#: admin-templates/partials/settings-form.php:113
-msgid "Deactivating the plugin never removes data. Deleting the plugin removes data only if this box is ticked. Leave unticked to preserve settings + key across reinstalls."
-msgstr "Durch das Deaktivieren des Plugins werden keine Daten gelöscht. Beim Löschen des Plugins werden Daten nur dann entfernt, wenn dieses Kästchen angekreuzt ist. Lassen Sie das Kästchen leer, um Einstellungen und Schlüssel bei einer Neuinstallation beizubehalten."
-
-#: admin-templates/partials/settings-form.php:118
-msgid "Save settings"
-msgstr "Einstellungen speichern"
-
-#: admin-templates/partials/tab-nav.php:23
-msgid "Setup"
-msgstr "Einrichtung"
-
-#: admin-templates/partials/tab-nav.php:27
-msgid "Verify"
-msgstr "Überprüfen"
-
-#: admin-templates/partials/verify-dns-check.php:24
-msgid "Match"
-msgstr "Spiel"
-
-#: admin-templates/partials/verify-dns-check.php:25
+#: admin-templates/partials/verify-dns-check.php:23
 msgid "The published p= value matches the locally-stored public key. DKIM verification at receivers should succeed (assuming the message body is not modified in transit)."
 msgstr "Der veröffentlichte p= Wert stimmt mit dem lokal gespeicherten öffentlichen Schlüssel überein. Die DKIM-Überprüfung beim Empfänger sollte erfolgreich verlaufen (vorausgesetzt, der Nachrichtentext wurde während der Übertragung nicht verändert)."
 
-#: admin-templates/partials/verify-dns-check.php:29
-msgid "Mismatch"
-msgstr "Fehlanpassung"
-
-#: admin-templates/partials/verify-dns-check.php:30
+#: admin-templates/partials/verify-dns-check.php:28
 msgid "A DKIM record is published, but its p= value differs from the locally-stored public key. This typically means a key was regenerated locally without republishing the new DNS record, or the wrong record was published."
 msgstr "Es wurde ein DKIM-Eintrag veröffentlicht, dessen p=-Wert jedoch vom lokal gespeicherten öffentlichen Schlüssel abweicht. Dies bedeutet in der Regel, dass ein Schlüssel lokal neu generiert wurde, ohne dass der neue DNS-Eintrag erneut veröffentlicht wurde, oder dass der falsche Eintrag veröffentlicht wurde."
 
-#: admin-templates/partials/verify-dns-check.php:34
+#: admin-templates/partials/verify-dns-check.php:32
 msgid "No record found"
 msgstr "Es wurde kein Eintrag gefunden"
 
-#: admin-templates/partials/verify-dns-check.php:35
+#: admin-templates/partials/verify-dns-check.php:33
 msgid "DNS reports no TXT record at this name. Either the record has not been published yet, propagation has not completed, or the wrong name was used."
 msgstr "DNS meldet, dass unter diesem Namen kein TXT-Eintrag vorhanden ist. Entweder wurde der Eintrag noch nicht veröffentlicht, die Übertragung ist noch nicht abgeschlossen oder es wurde der falsche Name verwendet."
 
-#: admin-templates/partials/verify-dns-check.php:39
+#: admin-templates/partials/verify-dns-check.php:47
 msgid "Record present but unparseable"
 msgstr "Datensatz vorhanden, aber nicht auswertbar"
 
-#: admin-templates/partials/verify-dns-check.php:40
+#: admin-templates/partials/verify-dns-check.php:48
 msgid "TXT records were returned at this name but none contained a valid v=DKIM1 / p= structure. Check the DNS provider for a malformed entry."
 msgstr "Unter diesem Namen wurden TXT-Einträge zurückgegeben, jedoch enthielt keiner davon eine gültige Struktur vom Typ „v=DKIM1 / p=“. Überprüfen Sie beim DNS-Anbieter, ob ein fehlerhafter Eintrag vorliegt."
 
-#: admin-templates/partials/verify-dns-check.php:44
-msgid "No local key"
-msgstr "Kein lokaler Schlüssel"
-
-#: admin-templates/partials/verify-dns-check.php:45
+#: admin-templates/partials/verify-dns-check.php:53
 msgid "There is no key stored locally to compare against. Generate a key pair first."
 msgstr "Es ist lokal kein Schlüssel zum Abgleich gespeichert. Erstellen Sie zunächst ein Schlüsselpaar."
 
-#: admin-templates/partials/verify-dns-check.php:49
+#: admin-templates/partials/verify-dns-check.php:57
 msgid "Misconfigured DNS — zone appended twice"
 msgstr "Falsch konfiguriertes DNS – Zone doppelt hinzugefügt"
 
-#: admin-templates/partials/verify-dns-check.php:50
+#: admin-templates/partials/verify-dns-check.php:58
 msgid "Your DNS provider has duplicated the zone in the record name. This usually happens when the full FQDN is pasted into the provider's \"Host\" or \"Name\" field, which then auto-appends the zone. Edit the Host field to omit the zone part — use just the \"Host name (recommended)\" value from the Setup tab."
 msgstr "Ihr DNS-Anbieter hat die Zone im Eintragsnamen doppelt angegeben. Dies geschieht in der Regel, wenn der vollständige FQDN in das Feld „Host“ oder „Name“ des Anbieters eingefügt wird, wodurch die Zone automatisch angehängt wird. Bearbeiten Sie das Feld „Host“, um den Zonenteil wegzulassen – verwenden Sie lediglich den Wert „Hostname (empfohlen)“ aus der Registerkarte „Einrichtung“."
 
-#: admin-templates/partials/verify-dns-check.php:54
+#: admin-templates/partials/verify-dns-check.php:62
 msgid "Misconfigured DNS — missing _domainkey label"
 msgstr "Falsch konfiguriertes DNS – fehlendes _domainkey-Label"
 
-#: admin-templates/partials/verify-dns-check.php:55
+#: admin-templates/partials/verify-dns-check.php:63
 msgid "A TXT record exists, but the \"_domainkey\" subdomain is missing from the name. The DKIM record name must include \"._domainkey.\" between the selector and the signing domain. Compare your DNS entry to the \"Host name (recommended)\" value on the Setup tab."
 msgstr "Es ist zwar ein TXT-Eintrag vorhanden, aber im Namen fehlt die Subdomain „_domainkey“. Der Name des DKIM-Eintrags muss zwischen dem Selektor und der signierenden Domain den Teil „._domainkey.“ enthalten. Vergleichen Sie Ihren DNS-Eintrag mit dem Wert unter „Hostname (empfohlen)“ auf der Registerkarte „Einrichtung“."
 
-#: admin-templates/partials/verify-dns-check.php:60
-#: admin-templates/partials/verify-dns-check.php:71
+#: admin-templates/partials/verify-dns-check.php:68
+#: admin-templates/partials/verify-dns-check.php:79
 msgid "Check DNS record"
 msgstr "DNS-Eintrag prüfen"
 
-#: admin-templates/partials/verify-dns-check.php:63
+#: admin-templates/partials/verify-dns-check.php:71
 msgid "Performs a fresh DNS lookup of <selector>._domainkey.<signing-domain> and compares the published p= value to the locally-stored public key. The result is not cached — propagation issues are the most common DNS gotcha and a fresh lookup is cheap."
 msgstr "Führt eine neue DNS-Abfrage für <selector>._domainkey.<signing-domain> durch und vergleicht den veröffentlichten p=-Wert mit dem lokal gespeicherten öffentlichen Schlüssel. Das Ergebnis wird nicht zwischengespeichert – Probleme bei der Weiterverbreitung sind die häufigste Falle im DNS, und eine neue Abfrage ist kostengünstig."
 
-#: admin-templates/partials/verify-dns-check.php:81
-msgid "Unknown status"
-msgstr "Status unbekannt"
-
-#: admin-templates/partials/verify-dns-check.php:86
+#: admin-templates/partials/verify-dns-check.php:92
 msgid "Last DNS check result"
 msgstr "Ergebnis der letzten DNS-Prüfung"
 
-#: admin-templates/partials/verify-dns-check.php:91
+#: admin-templates/partials/verify-dns-check.php:97
 msgid "Checked at"
 msgstr "Überprüft am"
 
-#: admin-templates/partials/verify-dns-check.php:117
+#: admin-templates/partials/verify-dns-check.php:121
 msgid "Record actually found at:"
 msgstr "Der Datensatz wurde tatsächlich gefunden unter:"
 
-#: admin-templates/partials/verify-dns-check.php:125
+#: admin-templates/partials/verify-dns-check.php:127
 msgid "Show published vs. local key"
 msgstr "Veröffentlichten Schlüssel im Vergleich zum lokalen Schlüssel anzeigen"
 
-#: admin-templates/partials/verify-dns-check.php:126
+#: admin-templates/partials/verify-dns-check.php:128
 msgid "Published p="
 msgstr "Veröffentlicht am:"
 
-#: admin-templates/partials/verify-dns-check.php:128
-msgid "Local key"
-msgstr "Lokaler Schlüssel"
-
-#: admin-templates/partials/verify-test-email.php:25
-#: admin-templates/partials/verify-test-email.php:53
+#: admin-templates/partials/verify-test-email.php:24
+#: admin-templates/partials/verify-test-email.php:52
 msgid "Send test email"
 msgstr "Test-E-Mail senden"
 
-#: admin-templates/partials/verify-test-email.php:28
+#: admin-templates/partials/verify-test-email.php:27
 msgid "Sends a short test message from wpdkm-test@<your-signing-domain> to the address below. The prepared headers (after signing) are captured and shown here, plus a diagnostic check on the DKIM-Signature line. The most reliable real-world test is sending to an external mailbox you control (e.g. an outlook.com address) and inspecting the Authentication-Results header at the receiver."
 msgstr "Sendet eine kurze Testnachricht von wpdkm-test@<Ihre-Signatur-Domain> an die unten angegebene Adresse. Die vorbereiteten Header (nach der Signierung) werden erfasst und hier angezeigt, zusammen mit einer Diagnoseprüfung der DKIM-Signature-Zeile. Der zuverlässigste Test unter realen Bedingungen besteht darin, die Nachricht an ein externes Postfach zu senden, das Sie kontrollieren (z. B. eine outlook.com-Adresse), und den „Authentication-Results“-Header beim Empfänger zu überprüfen."
 
-#: admin-templates/partials/verify-test-email.php:38
-#: admin-templates/partials/verify-test-email.php:71
-msgid "Recipient"
-msgstr "Empfänger"
-
-#: admin-templates/partials/verify-test-email.php:46
+#: admin-templates/partials/verify-test-email.php:45
 msgid "Defaults to the WordPress admin email. Change to any external mailbox you can read."
 msgstr "Standardmäßig ist die E-Mail-Adresse des WordPress-Administrators eingestellt. Ändere sie in eine beliebige externe E-Mail-Adresse, auf die du Zugriff hast."
 
-#: admin-templates/partials/verify-test-email.php:61
+#: admin-templates/partials/verify-test-email.php:58
 msgid "Last test result"
 msgstr "Letztes Testergebnis"
 
-#: admin-templates/partials/verify-test-email.php:66
-msgid "Sent at"
-msgstr "Spät am"
-
-#: admin-templates/partials/verify-test-email.php:76
+#: admin-templates/partials/verify-test-email.php:73
 msgid "wp_mail() returned"
 msgstr "wp_mail() hat"
 
-#: admin-templates/partials/verify-test-email.php:78
-msgid "true"
-msgstr "richtig"
-
-#: admin-templates/partials/verify-test-email.php:79
-msgid "false (delivery failed at the SMTP layer; headers captured before send)"
-msgstr "false (Zustellung auf SMTP-Ebene fehlgeschlagen; Header vor dem Versand erfasst)"
-
-#: admin-templates/partials/verify-test-email.php:86
+#: admin-templates/partials/verify-test-email.php:90
 msgid "DKIM-Signature attached."
 msgstr "DKIM-Signatur beigefügt."
 
-#: admin-templates/partials/verify-test-email.php:87
+#: admin-templates/partials/verify-test-email.php:91
 msgid "The header is present in the prepared message:"
 msgstr "Der Header ist in der vorbereiteten Nachricht enthalten:"
 
-#: admin-templates/partials/verify-test-email.php:93
+#: admin-templates/partials/verify-test-email.php:97
 msgid "No DKIM-Signature in the prepared message."
 msgstr "In der vorbereiteten Nachricht fehlt die DKIM-Signatur."
 
-#. translators: %s: skip reason from Signer.
-#: admin-templates/partials/verify-test-email.php:97
-#, php-format
-msgid "Pre-flight skip reason: %s."
-msgstr "Grund für das Überspringen vor dem Start: %s."
-
-#: admin-templates/partials/verify-test-email.php:100
+#: admin-templates/partials/verify-test-email.php:104
 msgid "No pre-flight skip reason was recorded; this is unexpected."
 msgstr "Es wurde kein Grund für das Überspringen vor dem Start erfasst; dies ist unerwartet."
 
-#: admin-templates/partials/verify-test-email.php:105
+#: admin-templates/partials/verify-test-email.php:109
 msgid "Full captured headers"
 msgstr "Vollständige erfasste Kopfzeilen"
 
-#: includes/class-settings.php:47
-#: includes/class-settings.php:48
-#: includes/class-settings.php:146
-msgid "WP Mail DKIM"
-msgstr "WP Mail DKIM"
-
-#: includes/class-settings.php:121
+#: includes/class-settings.php:350
 msgid "You do not have permission to view this page."
 msgstr "Sie haben keine Berechtigung, diese Seite anzuzeigen."
 
-#: includes/class-settings.php:241
-#: includes/class-settings.php:506
-#: includes/class-verifier.php:509
+#: functions-private.php:94
 msgid "You do not have permission to perform this action."
 msgstr "Sie haben keine Berechtigung, diese Aktion auszuführen."
 
-#. translators: %s: site name.
-#: includes/class-verifier.php:94
-#, php-format
-msgid "[WP Mail DKIM] Test from %s"
-msgstr "[WP Mail DKIM] Test von %s"
-
-#. translators: %s: site URL.
-#: includes/class-verifier.php:101
-#, php-format
-msgid ""
-"This is a test email from the WP Mail DKIM Sign plugin on %s.\n"
-"\n"
-"If this message arrived, the basic delivery path is working. Inspect the Authentication-Results header at the receiving mailbox to confirm dkim=pass."
-msgstr ""
-"Dies ist eine Test-E-Mail vom WP Mail DKIM Sign-Plugin auf %s.\n"
-"\n"
-"Wenn diese Nachricht angekommen ist, funktioniert der grundlegende Zustellungsweg. Überprüfen Sie den Header „Authentication-Results“ im empfangenden Postfach, um sicherzustellen, dass „dkim=pass“ angezeigt wird."
-
-#: admin-templates/partials/settings-form.php:73
+#: admin-templates/partials/settings-form.php:70
 msgid "Set by PHPMailer, the library WordPress uses to send email. It cannot be changed."
 msgstr "Wird von PHPMailer festgelegt, der Bibliothek, die WordPress zum Versenden von E-Mails verwendet. Dieser Wert kann nicht geändert werden."
 
-#: includes/class-settings.php:69
+#: includes/class-settings.php:306
 msgctxt "plugin row action link"
 msgid "Settings"
 msgstr "Einstellungen"
@@ -442,3 +303,345 @@ msgstr "Paul Faulkner"
 #: wpmail-dkim-sign.php
 msgid "https://headwall-hosting.com/a-web-guys-blog/"
 msgstr "https://headwall-hosting.com/a-web-guys-blog/"
+
+#. Description of the plugin
+#: wpmail-dkim-sign.php
+msgid "Adds a DKIM signature to outgoing wp_mail() messages before they leave the site for the upstream mail server. RSA-2048, one signing domain."
+msgstr "Fügt ausgehenden wp_mail()-Nachrichten eine DKIM-Signatur hinzu, bevor diese die Website in Richtung des vorgelagerten Mail-Servers verlassen. RSA-2048, eine Signaturdomäne."
+
+#: admin-templates/partials/dns-record.php:30
+msgctxt "DNS record type, such as TXT"
+msgid "Record type"
+msgstr "Eintragstyp"
+
+#: admin-templates/partials/dns-record.php:47
+msgctxt "button label: copy to the clipboard"
+msgid "Copy host name"
+msgstr "Hostnamen kopieren"
+
+#: admin-templates/partials/dns-record.php:71
+msgctxt "button label: copy to the clipboard"
+msgid "Copy full record name"
+msgstr "Vollständigen Datensatznamen kopieren"
+
+#: admin-templates/partials/dns-record.php:87
+#: admin-templates/partials/dns-record.php:103
+msgctxt "button label: copy to the clipboard"
+msgid "Copy"
+msgstr "Kopieren"
+
+#: admin-templates/partials/key-management.php:64
+msgctxt "button label"
+msgid "Regenerate key"
+msgstr "Schlüssel neu generieren"
+
+#: admin-templates/partials/key-management.php:81
+msgctxt "button label"
+msgid "Delete key"
+msgstr "Entf-Taste"
+
+#: admin-templates/partials/notice.php:40
+msgid "Key generation failed, and any existing key is unchanged. The PHP error log has the details."
+msgstr "Die Schlüsselgenerierung ist fehlgeschlagen, und bereits vorhandene Schlüssel bleiben unverändert. Die Details finden Sie im PHP-Fehlerprotokoll."
+
+#: admin-templates/partials/notice.php:44
+msgid "A key pair already exists, so a new one was not generated. Use \"Regenerate key\" to replace it."
+msgstr "Es ist bereits ein Schlüsselpaar vorhanden, daher wurde kein neues generiert. Verwenden Sie „Schlüssel neu generieren“, um es zu ersetzen."
+
+#: admin-templates/partials/notice.php:48
+msgid "The key pair could not be deleted and is still in use. The PHP error log has the details."
+msgstr "Das Schlüsselpaar konnte nicht gelöscht werden und wird weiterhin verwendet. Die Details finden Sie im PHP-Fehlerprotokoll."
+
+#: admin-templates/partials/notice.php:52
+msgid "The settings could not be saved, and the previous settings are still in use. The PHP error log has the details."
+msgstr "Die Einstellungen konnten nicht gespeichert werden, und es werden weiterhin die bisherigen Einstellungen verwendet. Einzelheiten dazu finden Sie im PHP-Fehlerprotokoll."
+
+#: admin-templates/partials/settings-form.php:16
+msgctxt "settings section heading"
+msgid "Configuration"
+msgstr "Einstellungen"
+
+#: admin-templates/partials/settings-form.php:50
+msgctxt "DKIM selector: the DNS label naming the key"
+msgid "Selector"
+msgstr "Selektor"
+
+#: admin-templates/partials/settings-form.php:65
+msgctxt "DKIM header and body canonicalization algorithm"
+msgid "Canonicalisation"
+msgstr "Kanonisierung"
+
+#: admin-templates/partials/settings-form.php:77
+msgctxt "DKIM signing of outbound email; settings row label"
+msgid "Signing"
+msgstr "Signierung"
+
+#: admin-templates/partials/settings-form.php:97
+msgctxt "settings row label: what happens when the plugin is deleted"
+msgid "On uninstall"
+msgstr "Bei der Deinstallation"
+
+#: admin-templates/partials/settings-form.php:106
+msgid "Deactivating the plugin never removes data. Deleting the plugin removes data only if this box is ticked. Leave it unticked to keep the settings and key across reinstalls."
+msgstr "Durch das Deaktivieren des Plugins werden niemals Daten gelöscht. Beim Löschen des Plugins werden Daten nur dann entfernt, wenn dieses Kontrollkästchen aktiviert ist. Lassen Sie das Kontrollkästchen deaktiviert, um die Einstellungen und den Schlüssel auch bei einer Neuinstallation beizubehalten."
+
+#: admin-templates/partials/settings-form.php:111
+msgctxt "button label"
+msgid "Save settings"
+msgstr "Einstellungen speichern"
+
+#: admin-templates/partials/tab-nav.php:14
+msgctxt "settings tab: configuration and key"
+msgid "Setup"
+msgstr "Einrichtung"
+
+#: admin-templates/partials/tab-nav.php:15
+msgctxt "settings tab: test email and DNS check"
+msgid "Verify"
+msgstr "Überprüfen"
+
+#: admin-templates/partials/verify-dns-check.php:22
+msgctxt "DNS check result: published key equals the local key"
+msgid "Match"
+msgstr "Übereinstimmung"
+
+#: admin-templates/partials/verify-dns-check.php:27
+msgctxt "DNS check result: published key differs from the local key"
+msgid "Mismatch"
+msgstr "Nichtübereinstimmung"
+
+#: admin-templates/partials/verify-dns-check.php:37
+msgctxt "DNS check result: the DNS query itself did not complete"
+msgid "Lookup failed"
+msgstr "Die Abfrage ist fehlgeschlagen"
+
+#: admin-templates/partials/verify-dns-check.php:38
+msgid "The server could not complete the DNS lookup, so the record could be missing or simply unreachable from here. Try again in a few minutes. If it keeps failing, the server may not be able to make DNS lookups at all."
+msgstr "Der Server konnte die DNS-Abfrage nicht abschließen, daher fehlt der Eintrag möglicherweise oder ist von hier aus einfach nicht erreichbar. Versuchen Sie es in einigen Minuten erneut. Sollte der Fehler weiterhin auftreten, kann der Server möglicherweise überhaupt keine DNS-Abfragen durchführen."
+
+#: admin-templates/partials/verify-dns-check.php:42
+msgctxt "DNS check result: several TXT records at the DKIM name"
+msgid "More than one record"
+msgstr "Mehr als ein Eintrag"
+
+#: admin-templates/partials/verify-dns-check.php:43
+msgid "There is more than one TXT record at this name. Receiving servers may pick any of them, so the result is unpredictable. Delete every TXT record at this name except the one shown on the Setup tab."
+msgstr "Unter diesem Namen gibt es mehr als einen TXT-Eintrag. Empfangsserver können einen beliebigen davon auswählen, sodass das Ergebnis unvorhersehbar ist. Löschen Sie alle TXT-Einträge unter diesem Namen mit Ausnahme desjenigen, der auf der Registerkarte „Einrichtung“ angezeigt wird."
+
+#: admin-templates/partials/verify-dns-check.php:52
+msgctxt "DNS check result: no key pair stored on this site"
+msgid "No local key"
+msgstr "Kein lokaler Schlüssel"
+
+#: admin-templates/partials/verify-dns-check.php:87
+msgctxt "DNS check result"
+msgid "Unknown status"
+msgstr "Status unbekannt"
+
+#: admin-templates/partials/verify-dns-check.php:129
+msgctxt "public key stored on this site"
+msgid "Local key"
+msgstr "Lokaler Schlüssel"
+
+#: admin-templates/partials/verify-test-email.php:37
+#: admin-templates/partials/verify-test-email.php:68
+msgctxt "email recipient address"
+msgid "Recipient"
+msgstr "Empfänger"
+
+#: admin-templates/partials/verify-test-email.php:63
+msgctxt "time the test email was sent"
+msgid "Sent at"
+msgstr "Gesendet am"
+
+#: admin-templates/partials/verify-test-email.php:75
+msgctxt "return value of wp_mail()"
+msgid "true"
+msgstr "true"
+
+#: admin-templates/partials/verify-test-email.php:76
+msgid "false (the message was prepared but not delivered)"
+msgstr "false (die Nachricht wurde erstellt, aber nicht zugestellt)"
+
+#: admin-templates/partials/verify-test-email.php:81
+msgctxt "message wp_mail() reported when sending failed"
+msgid "Error"
+msgstr "Fehler"
+
+#. translators: %s: sentence explaining why the message was not signed.
+#: admin-templates/partials/verify-test-email.php:101
+#, php-format
+msgid "Pre-flight skip reason: %s"
+msgstr "Grund für das Überspringen der Vorabprüfung: %s"
+
+#: admin-templates/settings-page.php:17
+msgctxt "button label after copying to the clipboard"
+msgid "Copied"
+msgstr "Kopiert"
+
+#: admin-templates/settings-page.php:18
+msgctxt "button label when copying to the clipboard fails"
+msgid "Copy failed"
+msgstr "Kopieren fehlgeschlagen"
+
+#: functions-private.php:168
+msgid "phpmailer_init passed something other than a PHPMailer object."
+msgstr "An `phpmailer_init` wurde etwas anderes als ein PHPMailer-Objekt übergeben."
+
+#: functions-private.php:170
+msgid "Signing is turned off in the settings."
+msgstr "Die Signaturfunktion ist in den Einstellungen deaktiviert."
+
+#: functions-private.php:172
+msgid "No usable key pair is stored."
+msgstr "Es ist kein verwendbares Schlüsselpaar gespeichert."
+
+#: functions-private.php:174
+msgid "Another plugin had already set up DKIM signing for this message."
+msgstr "Ein anderes Plugin hatte die DKIM-Signatur für diese Nachricht bereits eingerichtet."
+
+#: functions-private.php:176
+msgid "The From: address has no domain."
+msgstr "Die Absenderadresse enthält keine Domain."
+
+#. translators: 1: domain of the message's From: address, 2: configured signing domain.
+#: functions-private.php:180
+#, php-format
+msgid "The From: domain %1$s does not match the signing domain %2$s."
+msgstr "Die „Von:“-Domäne %1$s stimmt nicht mit der Signaturdomäne %2$s überein."
+
+#: functions-private.php:185
+msgid "phpmailer_init never ran, so another plugin probably stopped wp_mail() before sending."
+msgstr "phpmailer_init wurde nie ausgeführt, daher hat wahrscheinlich ein anderes Plugin wp_mail() vor dem Versand unterbrochen."
+
+#. translators: %s: internal reason code.
+#: functions-private.php:188
+#, php-format
+msgid "Unknown reason (%s)."
+msgstr "Unbekannter Grund (%s)."
+
+#: includes/class-setup-state.php:185
+msgid "DKIM signing is not set up yet. Generate a key pair and publish its DNS record."
+msgstr "Die DKIM-Signierung ist noch nicht eingerichtet. Erstellen Sie ein Schlüsselpaar und veröffentlichen Sie den entsprechenden DNS-Eintrag."
+
+#: includes/class-setup-state.php:187
+msgid "Set up DKIM signing"
+msgstr "DKIM-Signatur einrichten"
+
+#: includes/class-setup-state.php:192
+msgid "Signing is turned on, but the DNS record has not been confirmed to match the current key, so receiving servers may reject the signature."
+msgstr "Die Signierung ist aktiviert, aber es wurde noch nicht bestätigt, dass der DNS-Eintrag mit dem aktuellen Schlüssel übereinstimmt, sodass empfangende Server die Signatur möglicherweise ablehnen."
+
+#: includes/class-setup-state.php:194
+#: includes/class-setup-state.php:201
+msgid "Check the DNS record"
+msgstr "Überprüfen Sie den DNS-Eintrag"
+
+#: includes/class-setup-state.php:199
+msgid "Publish the DKIM DNS record, then press \"Check DNS record\" to confirm it is in place."
+msgstr "Veröffentlichen Sie den DKIM-DNS-Eintrag und klicken Sie anschließend auf „DNS-Eintrag prüfen“, um zu überprüfen, ob er vorhanden ist."
+
+#: includes/class-setup-state.php:206
+msgid "The DNS record is confirmed and DKIM signing is ready, but it is turned off. Tick \"Enabled\" on the Setup tab and save."
+msgstr "Der DNS-Eintrag wurde bestätigt und die DKIM-Signierung ist bereit, jedoch deaktiviert. Setzen Sie auf der Registerkarte „Einrichtung“ ein Häkchen bei „Aktiviert“ und speichern Sie die Einstellung."
+
+#: includes/class-setup-state.php:208
+msgid "Turn on DKIM signing"
+msgstr "DKIM-Signatur aktivieren"
+
+#. translators: 1: plugin name, 2: site name.
+#: includes/class-setup-state.php:286
+#, php-format
+msgid "[%1$s] The DKIM DNS record for %2$s needs attention"
+msgstr "[%1$s] Der DKIM-DNS-Eintrag für %2$s muss überprüft werden"
+
+#. translators: 1: plugin name, 2: site URL, 3: DNS record name, 4: internal status code, 5: settings page URL.
+#: includes/class-setup-state.php:293
+#, php-format
+msgid ""
+"%1$s on %2$s checks its DKIM DNS record every day. The record at %3$s has failed two checks in a row (result: %4$s).\n"
+"\n"
+"Signing has been left as it was. Receiving mail servers may now reject the signature on mail from this site.\n"
+"\n"
+"Open the Verify tab and press \"Check DNS record\" for details:\n"
+"%5$s"
+msgstr "%1$s auf %2$s überprüft täglich seinen DKIM-DNS-Eintrag. Der Eintrag unter %3$s hat zwei Überprüfungen in Folge nicht bestanden (Ergebnis: %4$s).\n\nDie Signatur wurde unverändert belassen. Empfangende Mailserver können nun die Signatur in E-Mails von dieser Website ablehnen.\n\nÖffnen Sie die Registerkarte „Überprüfen“ und klicken Sie auf „DNS-Eintrag prüfen“, um weitere Details anzuzeigen:\n%5$s"
+
+#. translators: 1: plugin name, 2: site name.
+#: includes/class-verifier.php:68
+#, php-format
+msgid "[%1$s] Test from %2$s"
+msgstr "[%1$s] Test von %2$s"
+
+#. translators: 1: plugin name, 2: site URL.
+#: includes/class-verifier.php:76
+#, php-format
+msgid ""
+"This is a test email from the %1$s plugin on %2$s.\n"
+"\n"
+"If this message arrived, the basic delivery path is working. Inspect the Authentication-Results header at the receiving mailbox to confirm dkim=pass."
+msgstr "Dies ist eine Test-E-Mail vom %1$s-Plugin auf %2$s.\n\nWenn diese Nachricht angekommen ist, funktioniert der grundlegende Zustellpfad. Überprüfen Sie den „Authentication-Results“-Header im empfangenden Postfach, um sicherzustellen, dass „dkim=pass“ angezeigt wird."
+
+#. translators: %d: number of TXT records found.
+#: includes/class-verifier.php:270
+#, php-format
+msgid "Found %d TXT record at this name."
+msgid_plural "Found %d TXT records at this name."
+msgstr[0] "Unter diesem Namen wurde %d TXT-Eintrag gefunden."
+msgstr[1] "Unter diesem Namen wurden %d TXT-Einträge gefunden."
+
+#. translators: 1: DNS zone, 2: name the record was found at, 3: name it should be at.
+#: includes/class-verifier.php:328
+#, php-format
+msgid "Your DNS provider added the zone \"%1$s\" automatically, so the record is at \"%2$s\" instead of \"%3$s\". Edit the Host field at your provider so it does not include the zone."
+msgstr "Ihr DNS-Anbieter hat die Zone „%1$s“ automatisch hinzugefügt, sodass sich der Eintrag unter „%2$s“ statt unter „%3$s“ befindet. Bearbeiten Sie das Feld „Host“ bei Ihrem Anbieter so, dass es die Zone nicht enthält."
+
+#. translators: %s: name the record was found at.
+#: includes/class-verifier.php:348
+#, php-format
+msgid "A DKIM record exists at \"%s\", but without the \"_domainkey\" label. The record name must have \"._domainkey.\" between the selector and the signing domain."
+msgstr "Unter „%s“ existiert ein DKIM-Eintrag, jedoch ohne das Label „_domainkey“. Der Eintragsname muss zwischen dem Selektor und der signierenden Domain „._domainkey.“ enthalten."
+
+#. translators: %s: text found in the DNS record.
+#: includes/class-verifier.php:413
+#, php-format
+msgid "The record has \"%s\" where a tag=value pair should be."
+msgstr "Der Eintrag enthält „%s“ an der Stelle, an der ein Tag-Wert-Paar stehen sollte."
+
+#. translators: %s: DKIM tag name, such as p.
+#: includes/class-verifier.php:417
+#, php-format
+msgid "The record has the \"%s=\" tag more than once."
+msgstr "Der Eintrag enthält das Tag „%s=” mehr als einmal."
+
+#: includes/class-verifier.php:420
+msgid "The \"v=\" tag must come first in the record."
+msgstr "Das „v=“-Tag muss an erster Stelle im Datensatz stehen."
+
+#. translators: %s: value of the record's v= tag.
+#: includes/class-verifier.php:433
+#, php-format
+msgid "The record says \"v=%s\"; it must be \"v=DKIM1\"."
+msgstr "Der Eintrag lautet „v=%s“; er muss jedoch „v=DKIM1“ lauten."
+
+#. translators: %s: value of the record's k= tag.
+#: includes/class-verifier.php:436
+#, php-format
+msgid "The record is for a \"%s\" key, but this site signs with an RSA key (\"k=rsa\")."
+msgstr "Der Datensatz bezieht sich auf einen „%s“-Schlüssel, diese Website signiert jedoch mit einem RSA-Schlüssel („k=rsa“)."
+
+#: includes/class-verifier.php:438
+msgid "The record's \"h=\" tag does not allow sha256, which this site signs with."
+msgstr "Das „h=”–Tag des Datensatzes lässt SHA-256 nicht zu, mit dem diese Website signiert."
+
+#: includes/class-verifier.php:440
+msgid "The record's \"s=\" tag does not allow email."
+msgstr "Das „s=“-Tag des Datensatzes lässt keine E-Mail-Adresse zu."
+
+#: includes/class-verifier.php:442
+msgid "The record has no \"p=\" tag holding the public key."
+msgstr "Der Eintrag enthält kein „p=“-Tag, das den öffentlichen Schlüssel enthält."
+
+#: includes/class-verifier.php:444
+msgid "The record's \"p=\" tag is empty, which marks the key as revoked."
+msgstr "Das „p=”–Tag des Datensatzes ist leer, was bedeutet, dass der Schlüssel widerrufen wurde."

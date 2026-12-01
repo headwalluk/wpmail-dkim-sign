@@ -3,7 +3,7 @@
  * Plugin Name:       WP Mail DKIM Sign
  * Plugin URI:        https://headwall-hosting.com/plugins/wpmail-dkim-sign/
  * Description:       Adds a DKIM signature to outgoing wp_mail() messages before they leave the site for the upstream mail server. RSA-2048, one signing domain.
- * Version:           1.1.1
+ * Version:           1.2.0
  * Requires at least: 6.9
  * Requires PHP:      8.2
  * Author:            Paul Faulkner
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || die();
 
-define( 'WPDKM_VERSION', '1.1.1' );
+define( 'WPDKM_VERSION', '1.2.0' );
 define( 'WPDKM_FILE', __FILE__ );
 define( 'WPDKM_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPDKM_URL', plugin_dir_url( __FILE__ ) );
