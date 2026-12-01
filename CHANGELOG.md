@@ -6,12 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-**Requires PHP 8.2 and WordPress 6.9.** Sites below either are not offered this update.
+## [1.1.1] - 2026-12-01
 
 ### Changed
 
+- The bundled GitHub updater now reads each release's `Requires PHP` and `Requires at least` headers and passes them to WordPress, so a site below a future release's minimum versions is not offered it, and never auto-updates to it. Turning the updater off with `wpdkm_updater_enabled` now also withdraws an update that was already being offered.
+- The updater identifies itself to GitHub as `WordPress`, without the site's address, so GitHub sees only the server's IP address.
+- Release builds pin every third-party GitHub Action to a commit.
 - The plugin and author links on the Plugins screen now go to the plugin's page and the author's page on headwall-hosting.com, and the author is shown as Paul Faulkner instead of Headwall Hosting.
-- Minimum versions raised from PHP 8.0 and WordPress 6.0 to PHP 8.2 and WordPress 6.9.
 - Signing, the test-email capture and the admin asset loader now check what `phpmailer_init` and `admin_enqueue_scripts` pass them. If another plugin passes something other than a PHPMailer object, the message goes out unsigned, with the reason logged when `WP_DEBUG` is on, instead of a fatal error.
 - The admin styles use CSS logical properties, so the result borders sit on the correct side in right-to-left languages.
 - `CLAUDE.md` now follows the shared Headwall plugin conventions and holds only what is specific to this plugin.

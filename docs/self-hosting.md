@@ -4,11 +4,11 @@
 
 | Requirement | Minimum | Notes |
 |---|---|---|
-| WordPress | 6.9 | |
-| PHP | 8.2 | |
+| WordPress | 6.0 | The plugin works with the namespaced PHPMailer class that WordPress has bundled since 5.5. 6.0 is the tested floor |
+| PHP | 8.0 | |
 | `ext-openssl` | | Generates the key pair and reads it back. Enabled in almost every PHP build |
 | Outbound DNS | | **Check DNS record** and zone detection use PHP's `dns_get_record()`, through the server's resolver |
-| Outbound HTTPS to `api.github.com` | Optional | Used by the bundled updater. Turn it off with the [`wpdkm_updater_enabled`](developers/hooks-and-filters.md#wpdkm_updater_enabled) filter where outbound HTTPS isn't allowed |
+| Outbound HTTPS to `api.github.com` and `raw.githubusercontent.com` | Optional | Used by the bundled updater, which sends the user agent `WordPress`, so GitHub sees only the server's IP address. Turn it off with the [`wpdkm_updater_enabled`](developers/hooks-and-filters.md#wpdkm_updater_enabled) filter where outbound HTTPS isn't allowed |
 
 ## What the plugin stores
 
